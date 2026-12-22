@@ -35,6 +35,7 @@ Incrustación/carilla en EMAX|$300.000|4 - 5`},
 {t:'Metal-cerámica',r:`Corona metal-cerámica|$300.000|4 - 5
 Corona metal-cerámica atornillada|$310.000|4 - 5`},
 {t:'Impresión 3D - Resina',r:`Modelo 3D hueco|$50.000|1 - 2
+Tejido blando 3D|$20.000|1 - 2
 Resina de prueba|$8.000 c/u|2 - 3
 Corona/carilla/resina calcinable|$15.000 c/u|2 - 3
 Provisionales en resina|$60.000|2 - 3`}]},
