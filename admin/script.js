@@ -1421,6 +1421,56 @@
           const action = e.currentTarget.getAttribute('data-action');
           const id = e.currentTarget.getAttribute('data-id');
           const target = getInvoices().find((i) => i.id === id);
+          if (!target) return;
+
+          if (action === 'edit') {
+            loadInvoiceIntoForm(target, true);
+            setMobileGeneratorView('form');
+            switchTab('generator');
+            const isDraft = getInvoiceStatus(target) === 'draft';
+            showToast(isDraft ? `Continuando borrador ${target.orderNumber}` : `Editando cuenta ${target.orderNumber}`, 'info');
+          } else if (action === 'pdf') {
+            loadInvoiceIntoForm(target, false);
+            if (window.innerWidth < 1024) setMobileGeneratorView('preview');
+            switchTab('generator');
+            setTimeout(() => {
+              exportCurrentSheetToPDF(`Cuenta-de-Cobro-${target.orderNumber}.pdf`);
+            }, 260);
+          } else if (action === 'delete') {
+            showModal({
+              title: 'Eliminar cuenta de cobro',
+              message: `¿Seguro que deseas eliminar permanentemente la cuenta ${target.orderNumber}? Esta acción no se puede deshacer.`,
+              buttons: [
+                { label: 'Cancelar', variant: 'secondary' },
+                {
+                  label: 'Eliminar',
+                  variant: 'danger',
+                  onClick: async () => {
+                    try {
+                      await apiRequest('delete_invoice', 'POST', { id: target.id });
+                      const updated = getInvoices().filter((i) => i.id !== target.id);
+                      setCachedInvoices(updated);
+                      if (editingInvoiceId === target.id) {
+                        editingInvoiceId = null;
+                        editingInvoiceStatus = null;
+                        updateModeIndicator();
+                      }
+                      renderHistory();
+                      updateSeqHint();
+                      showToast(`Cuenta ${target.orderNumber} eliminada.`, 'info');
+                    } catch (err) {
+                      showToast(err.message || 'No se pudo eliminar la cuenta.', 'error');
+                    }
+                  }
+                }
+              ]
+            });
+          }
+        });
+      });
+    });
+  }
+
   function formatDateISO(dateObj) {
     const y = dateObj.getFullYear();
     const m = String(dateObj.getMonth() + 1).padStart(2, '0');
