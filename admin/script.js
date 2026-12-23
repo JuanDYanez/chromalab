@@ -1,44 +1,70 @@
-// -------------------- Arranque --------------------
-      function initApp() {
-        if (appInitialized) return;
-        appInitialized = true;
-
-        try {
-          applyLogoAssets();
-          bindEvents();
-          setupResizeObserver();
-
-          // Arrancar siempre con el formulario vacío, fecha de hoy y siguiente consecutivo disponible
-          startNewInvoice({ toast: false });
-          updateHistoryBadge();
-
-          if (getSessionAuth()) {
-            showAppView();
-          } else {
-            showLoginView();
-          }
-        } catch (err) {
-          console.error('Error al inicializar la aplicación:', err);
-          showToast('Ocurrió un error al cargar el aplicativo.', 'error');
-        }
-      }
-    }
-  };
-}
 
 (function () {
   'use strict';
 
   // -------------------- Configuración y constantes --------------------
-  const DEMO_USER = 'admin';
-  const DEMO_PASS = 'Chroma2026!';
+  const API_URL = 'api/api.php';
   const LOGO_SRC = 'LogoHBlanco_2.png';
 
-  const STORAGE_KEYS = {
-    auth: 'chroma_billing_auth_v1',
-    invoices: 'chroma_billing_invoices_v1',
-    config: 'chroma_billing_config_v1'
-  };
+  let csrfToken = '';
+  let cachedConfig = Object.assign({}, DEFAULT_CONFIG);
+  let cachedInvoices = [];
+
+  async function apiRequest(action, method, payload) {
+    const httpMethod = method || 'GET';
+    const headers = { 'Accept': 'application/json' };
+
+    if (csrfToken) {
+      headers['X-CSRF-Token'] = csrfToken;
+    }
+    if (payload !== undefined && payload !== null) {
+      headers['Content-Type'] = 'application/json';
+    }
+
+    const res = await fetch(`${API_URL}?action=${encodeURIComponent(action)}`, {
+      method: httpMethod,
+      credentials: 'same-origin',
+      headers: headers,
+      body: payload !== undefined && payload !== null ? JSON.stringify(payload) : undefined
+    });
+
+    const data = await res.json().catch(() => ({
+      ok: false,
+      error: 'Respuesta inválida del servidor.'
+    }));
+
+    if (!res.ok || !data.ok) {
+      const err = new Error(data.error || `Error HTTP ${res.status}`);
+      err.status = res.status;
+      throw err;
+    }
+
+    if (data.csrfToken) {
+      csrfToken = data.csrfToken;
+    }
+    return data;
+  }
+
+  async function syncFromServer() {
+    const [cfgRes, invRes] = await Promise.all([
+      apiRequest('config', 'GET'),
+      apiRequest('invoices', 'GET')
+    ]);
+
+    if (cfgRes.config) {
+      cachedConfig = {
+        issuerName: cfgRes.config.issuerName || DEFAULT_CONFIG.issuerName,
+        issuerId: cfgRes.config.issuerId || DEFAULT_CONFIG.issuerId,
+        issuerPhone: cfgRes.config.issuerPhone || DEFAULT_CONFIG.issuerPhone,
+        payMethod: cfgRes.config.payMethod || DEFAULT_CONFIG.payMethod,
+        payAccount: cfgRes.config.payAccount || DEFAULT_CONFIG.payAccount,
+        payHolder: cfgRes.config.payHolder || DEFAULT_CONFIG.payHolder
+      };
+    }
+
+    cachedInvoices = Array.isArray(invRes.invoices) ? invRes.invoices : [];
+    updateHistoryBadge();
+  }
 
   const SHEET_WIDTH = 816;
   const SHEET_HEIGHT = 1056;
@@ -81,71 +107,9 @@
   let appInitialized = false;
 
   // -------------------- Utilidades de almacenamiento seguro --------------------
-  /**
-   * Lee un valor de Web Storage usando memoria temporal como respaldo si está restringido.
-   */
-  function storageGet(storage, key) {
-    try {
-      return storage.getItem(key);
-    } catch (err) {
-      return Object.prototype.hasOwnProperty.call(memoryStorage, key) ? memoryStorage[key] : null;
-    }
-  }
-
-  /**
-   * Guarda un valor en Web Storage con respaldo seguro en memoria.
-   */
-  function storageSet(storage, key, val) {
-    try {
-      storage.setItem(key, val);
-    } catch (err) {
-      memoryStorage[key] = val;
-    }
-  }
-
-  /**
-   * Elimina una clave de Web Storage con respaldo seguro en memoria.
-   */
-  function storageRemove(storage, key) {
-    try {
-      storage.removeItem(key);
-    } catch (err) {
-      delete memoryStorage[key];
-    }
-  }
-
-  function getSessionAuth() {
-    return storageGet(window.sessionStorage, STORAGE_KEYS.auth) === 'true';
-  }
-
-  function setSessionAuth(flag) {
-    if (flag) {
-      storageSet(window.sessionStorage, STORAGE_KEYS.auth, 'true');
-    } else {
-      storageRemove(window.sessionStorage, STORAGE_KEYS.auth);
-    }
-  }
-
-  /**
-   * Obtiene los datos predeterminados del emisor y método de pago.
-   * El pie de página del PDF se mantiene estático fuera de esta configuración.
-   */
+  
   function getConfig() {
-    try {
-      const raw = storageGet(window.localStorage, STORAGE_KEYS.config);
-      if (!raw) return Object.assign({}, DEFAULT_CONFIG);
-      const parsed = JSON.parse(raw);
-      return {
-        issuerName: typeof parsed.issuerName === 'string' && parsed.issuerName.trim() ? parsed.issuerName : DEFAULT_CONFIG.issuerName,
-        issuerId: typeof parsed.issuerId === 'string' && parsed.issuerId.trim() ? parsed.issuerId : DEFAULT_CONFIG.issuerId,
-        issuerPhone: typeof parsed.issuerPhone === 'string' && parsed.issuerPhone.trim() ? parsed.issuerPhone : DEFAULT_CONFIG.issuerPhone,
-        payMethod: typeof parsed.payMethod === 'string' && parsed.payMethod.trim() ? parsed.payMethod : DEFAULT_CONFIG.payMethod,
-        payAccount: typeof parsed.payAccount === 'string' && parsed.payAccount.trim() ? parsed.payAccount : DEFAULT_CONFIG.payAccount,
-        payHolder: typeof parsed.payHolder === 'string' && parsed.payHolder.trim() ? parsed.payHolder : DEFAULT_CONFIG.payHolder
-      };
-    } catch (err) {
-      return Object.assign({}, DEFAULT_CONFIG);
-    }
+    return Object.assign({}, cachedConfig);
   }
 
   function saveConfig(cfg) {
@@ -157,23 +121,22 @@
       payAccount: String(cfg.payAccount || '').trim() || DEFAULT_CONFIG.payAccount,
       payHolder: String(cfg.payHolder || '').trim() || DEFAULT_CONFIG.payHolder
     };
-    storageSet(window.localStorage, STORAGE_KEYS.config, JSON.stringify(clean));
+    cachedConfig = Object.assign({}, clean);
+
+    apiRequest('config', 'POST', clean).catch((err) => {
+      console.error('Error guardando configuración:', err);
+      showToast(err.message || 'No se pudo guardar la configuración en el servidor.', 'error');
+    });
+
     return clean;
   }
 
   function getInvoices() {
-    try {
-      const raw = storageGet(window.localStorage, STORAGE_KEYS.invoices);
-      if (!raw) return [];
-      const list = JSON.parse(raw);
-      return Array.isArray(list) ? list : [];
-    } catch (err) {
-      return [];
-    }
+    return cachedInvoices;
   }
 
-  function saveInvoices(list) {
-    storageSet(window.localStorage, STORAGE_KEYS.invoices, JSON.stringify(list));
+  function setCachedInvoices(list) {
+    cachedInvoices = Array.isArray(list) ? list : [];
     updateHistoryBadge();
   }
 
@@ -1003,18 +966,19 @@
   }
 
   // -------------------- Guardado (Borrador / Definitivo + PDF) --------------------
-  function upsertInvoice(record) {
-    const list = getInvoices();
-    const idx = list.findIndex((i) => i.id === record.id);
+  async function upsertInvoice(record) {
+    const res = await apiRequest('save_invoice', 'POST', record);
+    const idx = cachedInvoices.findIndex((i) => i.id === record.id);
     if (idx >= 0) {
-      list[idx] = record;
+      cachedInvoices[idx] = record;
     } else {
-      list.unshift(record);
+      cachedInvoices.unshift(record);
     }
-    saveInvoices(list);
+    updateHistoryBadge();
+    return res;
   }
 
-  function saveDraft() {
+  async function saveDraft() {
     document.getElementById('doc-seq').value = normalizeSeq(document.getElementById('doc-seq').value);
     updatePreview();
 
@@ -1029,17 +993,21 @@
           {
             label: 'Guardar como borrador nuevo',
             variant: 'primary',
-            onClick: () => {
-              editingInvoiceId = null;
-              editingInvoiceStatus = null;
-              document.getElementById('doc-seq').value = nextSeq;
-              const newDraft = readInvoiceFromForm('draft');
-              upsertInvoice(newDraft);
-              editingInvoiceId = newDraft.id;
-              editingInvoiceStatus = 'draft';
-              updateSeqHint();
-              updatePreview();
-              showToast(`Nuevo borrador ${newDraft.orderNumber} guardado.`, 'success');
+            onClick: async () => {
+              try {
+                editingInvoiceId = null;
+                editingInvoiceStatus = null;
+                document.getElementById('doc-seq').value = nextSeq;
+                const newDraft = readInvoiceFromForm('draft');
+                await upsertInvoice(newDraft);
+                editingInvoiceId = newDraft.id;
+                editingInvoiceStatus = 'draft';
+                updateSeqHint();
+                updatePreview();
+                showToast(`Nuevo borrador ${newDraft.orderNumber} guardado.`, 'success');
+              } catch (err) {
+                showToast(err.message || 'No se pudo guardar el borrador.', 'error');
+              }
             }
           }
         ]
@@ -1047,13 +1015,17 @@
       return;
     }
 
-    const draft = readInvoiceFromForm('draft');
-    upsertInvoice(draft);
-    editingInvoiceId = draft.id;
-    editingInvoiceStatus = 'draft';
-    updateSeqHint();
-    updatePreview();
-    showToast(`Borrador ${draft.orderNumber} guardado correctamente.`, 'success');
+    try {
+      const draft = readInvoiceFromForm('draft');
+      await upsertInvoice(draft);
+      editingInvoiceId = draft.id;
+      editingInvoiceStatus = 'draft';
+      updateSeqHint();
+      updatePreview();
+      showToast(`Borrador ${draft.orderNumber} guardado correctamente.`, 'success');
+    } catch (err) {
+      showToast(err.message || 'No se pudo guardar el borrador.', 'error');
+    }
   }
 
   function confirmFinalSave(record) {
@@ -1078,15 +1050,19 @@
         {
           label: 'Confirmar y descargar PDF',
           variant: 'primary',
-          onClick: async () => {
-            upsertInvoice(record);
+         onClick: async () => {
+          try {
+            await upsertInvoice(record);
             editingInvoiceId = record.id;
             editingInvoiceStatus = 'final';
             updateSeqHint();
             updatePreview();
             showToast(`Cuenta ${record.orderNumber} guardada definitivamente.`, 'success');
             await exportCurrentSheetToPDF(`Cuenta-de-Cobro-${record.orderNumber}.pdf`);
+          } catch (err) {
+            showToast(err.message || 'No se pudo guardar la cuenta en la base de datos.', 'error');
           }
+        }
         }
       ]
     });
@@ -1452,17 +1428,22 @@
                 {
                   label: 'Eliminar',
                   variant: 'danger',
-                  onClick: () => {
-                    const updated = getInvoices().filter((i) => i.id !== target.id);
-                    saveInvoices(updated);
-                    if (editingInvoiceId === target.id) {
-                      editingInvoiceId = null;
-                      editingInvoiceStatus = null;
-                      updateModeIndicator();
+                  onClick: async () => {
+                    try {
+                      await apiRequest('delete_invoice', 'POST', { id: target.id });
+                      const updated = getInvoices().filter((i) => i.id !== target.id);
+                      setCachedInvoices(updated);
+                      if (editingInvoiceId === target.id) {
+                        editingInvoiceId = null;
+                        editingInvoiceStatus = null;
+                        updateModeIndicator();
+                      }
+                      renderHistory();
+                      updateSeqHint();
+                      showToast(`Cuenta ${target.orderNumber} eliminada.`, 'info');
+                    } catch (err) {
+                      showToast(err.message || 'No se pudo eliminar la cuenta.', 'error');
                     }
-                    renderHistory();
-                    updateSeqHint();
-                    showToast(`Cuenta ${target.orderNumber} eliminada.`, 'info');
                   }
                 }
               ]
@@ -1480,41 +1461,51 @@
       if (e.target.id === 'app-modal') closeModal();
     });
 
-    // Inicio de sesión demo local
-    const fillDemoBtn = document.getElementById('fill-demo-btn');
-    if (fillDemoBtn) {
-      fillDemoBtn.addEventListener('click', () => {
-        document.getElementById('login-user').value = DEMO_USER;
-        document.getElementById('login-pass').value = DEMO_PASS;
-        document.getElementById('login-error').classList.add('hidden');
-      });
-    }
-
     document.getElementById('toggle-pass-btn').addEventListener('click', () => {
       const inp = document.getElementById('login-pass');
       inp.type = inp.type === 'password' ? 'text' : 'password';
     });
 
-    document.getElementById('login-form').addEventListener('submit', (e) => {
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const u = document.getElementById('login-user').value.trim();
       const p = document.getElementById('login-pass').value;
       const errEl = document.getElementById('login-error');
+      const submitBtn = e.currentTarget.querySelector('button[type="submit"]');
 
-      if (u === DEMO_USER && p === DEMO_PASS) {
+      if (!u || !p) {
+        errEl.textContent = 'Ingresa tu usuario y contraseña.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        await apiRequest('login', 'POST', { username: u, password: p });
         errEl.classList.add('hidden');
-        setSessionAuth(true);
+        document.getElementById('login-pass').value = '';
+        await syncFromServer();
+        startNewInvoice({ toast: false });
         showAppView();
         showToast('Sesión iniciada. ¡Bienvenido a Chroma!', 'success');
-      } else {
-        errEl.textContent = 'Usuario o contraseña incorrectos. Usa admin / Chroma2026! para la demostración.';
+      } catch (err) {
+        errEl.textContent = err.message || 'No se pudo iniciar sesión.';
         errEl.classList.remove('hidden');
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
       }
     });
 
     // Cabecera
-    document.getElementById('logout-btn').addEventListener('click', () => {
-      setSessionAuth(false);
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+      try {
+        await apiRequest('logout', 'POST', {});
+      } catch (err) {
+        console.error('Error al cerrar sesión:', err);
+      }
+      csrfToken = '';
+      cachedInvoices = [];
+      updateHistoryBadge();
       showLoginView();
       showToast('Sesión cerrada correctamente.', 'info');
     });
@@ -1673,28 +1664,20 @@
   }
 
   // -------------------- Arranque --------------------
-  function initApp() {
-    if (appInitialized) return;
-    appInitialized = true;
-
-    try {
-      applyLogoAssets();
-      bindEvents();
-      setupResizeObserver();
-
-      loadInvoiceIntoForm(INITIAL_SAMPLE_INVOICE, false);
-      setMobileGeneratorView('form');
-      updateHistoryBadge();
-
-      if (getSessionAuth()) {
-        showAppView();
-      } else {
-        showLoginView();
-      }
-    } catch (err) {
-      console.error('Error al inicializar la aplicación:', err);
-      showToast('Ocurrió un error al cargar el aplicativo.', 'error');
+async function initApp() {
+      try {
+    const sess = await apiRequest('session', 'GET');
+    if (sess.authenticated) {
+      await syncFromServer();
+      startNewInvoice({ toast: false });
+      showAppView();
+    } else {
+      showLoginView();
     }
+  } catch (sessErr) {
+    console.error('Error verificando sesión:', sessErr);
+    showLoginView();
+  }
   }
 
   if (document.readyState === 'loading') {

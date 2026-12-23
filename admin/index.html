@@ -840,21 +840,6 @@
             Ingresar al panel
           </button>
         </form>
-
-        <!-- Credenciales de demostración -->
-        <div class="mt-5 p-3.5 rounded-2xl border flex items-center justify-between gap-3" style="background: var(--mist); border-color: var(--line);">
-          <div class="text-xs leading-relaxed min-w-0">
-            <p class="font-extrabold" style="color: var(--violet);">Acceso demo local</p>
-            <p class="truncate" style="color: var(--soft);">Usuario: <strong class="font-mono" style="color: var(--ink);">admin</strong> · Clave: <strong class="font-mono" style="color: var(--ink);">Chroma2026!</strong></p>
-          </div>
-          <button type="button" id="fill-demo-btn" class="shrink-0 min-h-[38px] text-xs font-bold px-3 py-1.5 rounded-xl border bg-white hover:bg-purple-50 transition" style="border-color: var(--violet); color: var(--violet);">
-            Rellenar
-          </button>
-        </div>
-
-        <p class="text-[11px] text-center mt-4 leading-snug" style="color: var(--soft);">
-          En producción, la autenticación se conecta a <strong>PHP + MySQL</strong> en Hostinger según tu guía de despliegue.
-        </p>
       </div>
     </div>
   </div>
@@ -2836,13 +2821,6 @@
         document.getElementById('modal-close-x').addEventListener('click', closeModal);
         document.getElementById('app-modal').addEventListener('click', (e) => {
           if (e.target.id === 'app-modal') closeModal();
-        });
-
-        // Login
-        document.getElementById('fill-demo-btn').addEventListener('click', () => {
-          document.getElementById('login-user').value = DEMO_USER;
-          document.getElementById('login-pass').value = DEMO_PASS;
-          document.getElementById('login-error').classList.add('hidden');
         });
 
         document.getElementById('toggle-pass-btn').addEventListener('click', () => {
