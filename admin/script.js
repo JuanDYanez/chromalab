@@ -1421,54 +1421,54 @@
           const action = e.currentTarget.getAttribute('data-action');
           const id = e.currentTarget.getAttribute('data-id');
           const target = getInvoices().find((i) => i.id === id);
-          if (!target) return;
+  function formatDateISO(dateObj) {
+    const y = dateObj.getFullYear();
+    const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const d = String(dateObj.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
 
-          if (action === 'edit') {
-            loadInvoiceIntoForm(target, true);
-            setMobileGeneratorView('form');
-            switchTab('generator');
-            const isDraft = getInvoiceStatus(target) === 'draft';
-            showToast(isDraft ? `Continuando borrador ${target.orderNumber}` : `Editando cuenta ${target.orderNumber}`, 'info');
-          } else if (action === 'pdf') {
-            loadInvoiceIntoForm(target, false);
-            if (window.innerWidth < 1024) setMobileGeneratorView('preview');
-            switchTab('generator');
-            setTimeout(() => {
-              exportCurrentSheetToPDF(`Cuenta-de-Cobro-${target.orderNumber}.pdf`);
-            }, 260);
-          } else if (action === 'delete') {
-            showModal({
-              title: 'Eliminar cuenta de cobro',
-              message: `¿Seguro que deseas eliminar permanentemente la cuenta ${target.orderNumber}? Esta acción no se puede deshacer.`,
-              buttons: [
-                { label: 'Cancelar', variant: 'secondary' },
-                {
-                  label: 'Eliminar',
-                  variant: 'danger',
-                  onClick: async () => {
-                    try {
-                      await apiRequest('delete_invoice', 'POST', { id: target.id });
-                      const updated = getInvoices().filter((i) => i.id !== target.id);
-                      setCachedInvoices(updated);
-                      if (editingInvoiceId === target.id) {
-                        editingInvoiceId = null;
-                        editingInvoiceStatus = null;
-                        updateModeIndicator();
-                      }
-                      renderHistory();
-                      updateSeqHint();
-                      showToast(`Cuenta ${target.orderNumber} eliminada.`, 'info');
-                    } catch (err) {
-                      showToast(err.message || 'No se pudo eliminar la cuenta.', 'error');
-                    }
-                  }
-                }
-              ]
-            });
-          }
-        });
-      });
+  function applyQuickDateRange(range) {
+    const now = new Date();
+    let from = '';
+    let to = '';
+
+    if (range === 'today') {
+      from = formatDateISO(now);
+      to = from;
+    } else if (range === 'week') {
+      // Semana lunes a domingo
+      const day = now.getDay();
+      const diffToMonday = day === 0 ? -6 : 1 - day;
+      const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday);
+      const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+      from = formatDateISO(monday);
+      to = formatDateISO(sunday);
+    } else if (range === 'month') {
+      const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
+      const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+      from = formatDateISO(firstDay);
+      to = formatDateISO(lastDay);
+    } else if (range === 'year') {
+      const firstDay = new Date(now.getFullYear(), 0, 1);
+      const lastDay = new Date(now.getFullYear(), 11, 31);
+      from = formatDateISO(firstDay);
+      to = formatDateISO(lastDay);
+    }
+
+    const fromEl = document.getElementById('history-date-from');
+    const toEl = document.getElementById('history-date-to');
+    if (fromEl) fromEl.value = from;
+    if (toEl) toEl.value = to;
+
+    document.querySelectorAll('.quick-range-btn').forEach((btn) => {
+      const isActive = btn.getAttribute('data-quick-range') === range;
+      btn.style.background = isActive ? 'linear-gradient(120deg, var(--violet) 0%, var(--magenta) 100%)' : '#ffffff';
+      btn.style.color = isActive ? '#ffffff' : 'var(--violet)';
+      btn.style.borderColor = isActive ? 'transparent' : 'var(--line)';
     });
+
+    renderHistory();
   }
 
   // -------------------- Registro de eventos --------------------
@@ -1651,12 +1651,29 @@
     });
 
     document.getElementById('history-search').addEventListener('input', renderHistory);
-    document.getElementById('history-date-from').addEventListener('change', renderHistory);
-    document.getElementById('history-date-to').addEventListener('change', renderHistory);
-    document.getElementById('history-date-clear').addEventListener('click', () => {
-      document.getElementById('history-date-from').value = '';
-      document.getElementById('history-date-to').value = '';
+    document.getElementById('history-date-from').addEventListener('change', () => {
+      document.querySelectorAll('.quick-range-btn').forEach((btn) => {
+        btn.style.background = '#ffffff';
+        btn.style.color = 'var(--violet)';
+        btn.style.borderColor = 'var(--line)';
+      });
       renderHistory();
+    });
+    document.getElementById('history-date-to').addEventListener('change', () => {
+      document.querySelectorAll('.quick-range-btn').forEach((btn) => {
+        btn.style.background = '#ffffff';
+        btn.style.color = 'var(--violet)';
+        btn.style.borderColor = 'var(--line)';
+      });
+      renderHistory();
+    });
+    document.querySelectorAll('.quick-range-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        applyQuickDateRange(btn.getAttribute('data-quick-range'));
+      });
+    });
+    document.getElementById('history-date-clear').addEventListener('click', () => {
+      applyQuickDateRange('all');
     });
 
     document.querySelectorAll('.history-filter-btn').forEach((btn) => {
@@ -1684,6 +1701,7 @@
       const sess = await apiRequest('session', 'GET');
       if (sess.authenticated) {
         await syncFromServer();
+        applyQuickDateRange('month');
         startNewInvoice({ toast: false });
         showAppView();
       } else {
