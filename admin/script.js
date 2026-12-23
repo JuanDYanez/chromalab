@@ -493,8 +493,8 @@
       pillEl.style.color = '#92400e';
       pillEl.style.border = '1px solid #f59e0b';
     } else {
-      modeEl.textContent = `Editando cuenta facturada ${orderNum}`;
-      pillEl.textContent = 'Facturada';
+      modeEl.textContent = `Editando cuenta definitiva ${orderNum}`;
+      pillEl.textContent = 'Definitiva';
       pillEl.style.background = '#d1fae5';
       pillEl.style.color = '#065f46';
       pillEl.style.border = '1px solid #10b981';
@@ -956,8 +956,8 @@
       const prefix = document.getElementById('doc-prefix').textContent.trim();
       const nextSeq = getNextConsecutiveForPrefix(prefix);
       showModal({
-        title: 'Cuenta facturada protegida',
-        message: `La cuenta ${getCurrentOrderNumber()} ya está guardada como facturada y no puede bajarse a borrador. ¿Deseas guardar estos cambios como un nuevo borrador (${prefix}${nextSeq})?`,
+        title: 'Cuenta definitiva protegida',
+        message: `La cuenta ${getCurrentOrderNumber()} ya está guardada como definitiva y no puede bajarse a borrador. ¿Deseas guardar estos cambios como un nuevo borrador (${prefix}${nextSeq})?`,
         buttons: [
           { label: 'Cancelar', variant: 'secondary' },
           {
@@ -1005,7 +1005,7 @@
     showModal({
       title: 'Confirmar guardado definitivo',
       html: `
-        <p class="mb-3">¿Deseas guardar esta cuenta de cobro de forma <strong>facturada</strong> y descargar el archivo PDF?</p>
+        <p class="mb-3">¿Deseas guardar esta cuenta de cobro de forma <strong>definitiva</strong> y descargar el archivo PDF?</p>
         <div class="rounded-xl p-3.5 border space-y-1.5 text-xs" style="background: var(--mist); border-color: var(--line);">
           <div class="flex justify-between gap-2"><span style="color: var(--soft);">Orden:</span><strong class="font-mono" style="color: var(--violet);">${escapeHtml(record.orderNumber)}</strong></div>
           <div class="flex justify-between gap-2"><span style="color: var(--soft);">Fecha:</span><strong>${escapeHtml(formatDateDDMMYYYY(record.date))}</strong></div>
@@ -1027,7 +1027,7 @@
               editingInvoiceStatus = 'final';
               updateSeqHint();
               updatePreview();
-              showToast(`Cuenta ${record.orderNumber} guardada con éxito.`, 'success');
+              showToast(`Cuenta ${record.orderNumber} guardada definitivamente.`, 'success');
               await exportCurrentSheetToPDF(`Cuenta-de-Cobro-${record.orderNumber}.pdf`);
             } catch (err) {
               showToast(err.message || 'No se pudo guardar la cuenta en la base de datos.', 'error');
@@ -1300,7 +1300,7 @@
     const avgDef = finals.length ? totalDef / finals.length : 0;
 
     document.getElementById('kpi-count').textContent = String(all.length);
-    document.getElementById('kpi-count-detail').textContent = `${finals.length} facturadas · ${drafts.length} borradores`;
+    document.getElementById('kpi-count-detail').textContent = `${finals.length} definitivas · ${drafts.length} borradores`;
     document.getElementById('kpi-total').textContent = formatCOP(totalDef);
     document.getElementById('kpi-month').textContent = formatCOP(monthDef);
     document.getElementById('kpi-avg').textContent = formatCOP(avgDef);
@@ -1342,7 +1342,7 @@
       const editLabel = isDraft ? 'Continuar' : 'Editar';
       const statusBadge = isDraft
         ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300">Borrador</span>'
-        : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">Facturada</span>';
+        : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">Definitiva</span>';
 
       const tr = document.createElement('tr');
       tr.className = 'hover:bg-purple-50/40 transition';
@@ -1358,6 +1358,7 @@
         <td class="py-3.5 px-4 text-right whitespace-nowrap">
           <div class="inline-flex items-center gap-1.5">
             <button type="button" data-action="edit" data-id="${escapeHtml(inv.id)}" class="text-xs font-bold px-2.5 py-1.5 rounded-lg border hover:bg-purple-50 transition" style="border-color: var(--line); color: var(--violet);">${editLabel}</button>
+            <button type="button" data-action="duplicate" data-id="${escapeHtml(inv.id)}" class="text-xs font-bold px-2.5 py-1.5 rounded-lg border hover:bg-blue-50 transition" style="border-color: var(--line); color: var(--blue);">Duplicar +1</button>
             <button type="button" data-action="pdf" data-id="${escapeHtml(inv.id)}" class="text-xs font-bold px-2.5 py-1.5 rounded-lg text-white chroma-gradient-btn">PDF</button>
             <button type="button" data-action="delete" data-id="${escapeHtml(inv.id)}" class="text-xs font-bold px-2.5 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 transition">Eliminar</button>
           </div>
@@ -1380,8 +1381,9 @@
           </div>
           <p class="font-extrabold text-base shrink-0 tabular-nums" style="color: var(--ink);">${formatCOP(total)}</p>
         </div>
-        <div class="grid grid-cols-3 gap-2 pt-2.5 border-t" style="border-color: var(--line);">
+        <div class="grid grid-cols-2 gap-2 pt-2.5 border-t" style="border-color: var(--line);">
           <button type="button" data-action="edit" data-id="${escapeHtml(inv.id)}" class="min-h-[40px] text-xs font-bold px-3 py-1.5 rounded-xl border hover:bg-purple-50" style="border-color: var(--line); color: var(--violet);">${editLabel}</button>
+          <button type="button" data-action="duplicate" data-id="${escapeHtml(inv.id)}" class="min-h-[40px] text-xs font-bold px-3 py-1.5 rounded-xl border hover:bg-blue-50" style="border-color: var(--line); color: var(--blue);">Duplicar +1</button>
           <button type="button" data-action="pdf" data-id="${escapeHtml(inv.id)}" class="min-h-[40px] text-xs font-bold px-3 py-1.5 rounded-xl text-white chroma-gradient-btn">PDF</button>
           <button type="button" data-action="delete" data-id="${escapeHtml(inv.id)}" class="min-h-[40px] text-xs font-bold px-3 py-1.5 rounded-xl border border-red-200 text-red-600 hover:bg-red-50">Eliminar</button>
         </div>
@@ -1403,6 +1405,18 @@
             switchTab('generator');
             const isDraft = getInvoiceStatus(target) === 'draft';
             showToast(isDraft ? `Continuando borrador ${target.orderNumber}` : `Editando cuenta ${target.orderNumber}`, 'info');
+          } else if (action === 'duplicate') {
+            const parsed = parseOrderNumber(target.orderNumber);
+            const prefix = parsed ? parsed.prefix : getPrefixFromDate(target.date);
+            const nextSeq = getNextConsecutiveForPrefix(prefix);
+            const cloned = JSON.parse(JSON.stringify(target));
+            cloned.id = generateId();
+            cloned.status = 'draft';
+            cloned.orderNumber = prefix + nextSeq;
+            loadInvoiceIntoForm(cloned, false);
+            setMobileGeneratorView('form');
+            switchTab('generator');
+            showToast(`Cuenta duplicada como ${cloned.orderNumber}`, 'info');
           } else if (action === 'pdf') {
             loadInvoiceIntoForm(target, false);
             if (window.innerWidth < 1024) setMobileGeneratorView('preview');
@@ -1544,6 +1558,14 @@
 
     document.getElementById('doc-seq').addEventListener('blur', (e) => {
       e.target.value = normalizeSeq(e.target.value);
+      updateSeqHint();
+      updatePreview();
+    });
+
+    document.getElementById('inc-seq-btn').addEventListener('click', () => {
+      const seqEl = document.getElementById('doc-seq');
+      const current = parseInt(normalizeSeq(seqEl.value), 10) || 0;
+      seqEl.value = String(Math.min(999, current + 1)).padStart(3, '0');
       updateSeqHint();
       updatePreview();
     });

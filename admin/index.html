@@ -205,6 +205,7 @@
                              class="w-full min-w-0 min-h-[44px] sm:min-h-[40px] border rounded-r-xl px-2.5 py-2 text-base sm:text-sm font-mono font-bold text-center outline-none focus:border-[#c013ad] focus:z-10"
                              style="border-color: var(--line); color: var(--ink);"
                              aria-label="Consecutivo de tres dígitos">
+
                     </div>
                   </div>
                 </div>
@@ -548,12 +549,12 @@
         <!-- KPIs -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
           <div class="bg-white rounded-2xl border p-3.5 sm:p-4 shadow-sm min-w-0" style="border-color: var(--line);">
-            <p class="text-[11px] sm:text-xs font-bold uppercase tracking-wider truncate" style="color: var(--soft);">Cuentas totales</p>
+            <p class="text-[11px] sm:text-xs font-bold uppercase tracking-wider truncate" style="color: var(--soft);">Cuentas guardadas</p>
             <p id="kpi-count" class="text-lg sm:text-xl xl:text-2xl font-extrabold mt-1 tabular-nums leading-tight" style="color: var(--ink);">0</p>
-            <p id="kpi-count-detail" class="text-[11px] font-medium mt-0.5 leading-snug" style="color: var(--soft);">0 facturado · 0 borradores</p>
+            <p id="kpi-count-detail" class="text-[11px] font-medium mt-0.5 leading-snug" style="color: var(--soft);">0 definitivas · 0 borradores</p>
           </div>
           <div class="bg-white rounded-2xl border p-3.5 sm:p-4 shadow-sm min-w-0" style="border-color: var(--line);">
-            <p class="text-[11px] sm:text-xs font-bold uppercase tracking-wider truncate" style="color: var(--soft);">Total facturado</p>
+            <p class="text-[11px] sm:text-xs font-bold uppercase tracking-wider truncate" style="color: var(--soft);">Total definitivo</p>
             <p id="kpi-total" class="text-lg sm:text-xl xl:text-2xl font-extrabold mt-1 break-words tabular-nums leading-tight" style="color: var(--violet);">$0</p>
           </div>
           <div class="bg-white rounded-2xl border p-3.5 sm:p-4 shadow-sm min-w-0" style="border-color: var(--line);">
@@ -580,7 +581,7 @@
               <!-- Filtros por estado -->
               <div class="flex w-full sm:w-auto sm:inline-flex items-center gap-1 p-1 rounded-xl border bg-white overflow-x-auto custom-scroll" style="border-color: var(--line);">
                 <button type="button" data-history-filter="all" class="history-filter-btn active flex-1 sm:flex-none min-h-[38px] sm:min-h-0 whitespace-nowrap text-xs font-bold px-2.5 py-1.5 rounded-lg transition">Todas (<span id="filter-count-all">0</span>)</button>
-                <button type="button" data-history-filter="final" class="history-filter-btn flex-1 sm:flex-none min-h-[38px] sm:min-h-0 whitespace-nowrap text-xs font-bold px-2.5 py-1.5 rounded-lg transition">Facturadas (<span id="filter-count-final">0</span>)</button>
+                <button type="button" data-history-filter="final" class="history-filter-btn flex-1 sm:flex-none min-h-[38px] sm:min-h-0 whitespace-nowrap text-xs font-bold px-2.5 py-1.5 rounded-lg transition">Definitivas (<span id="filter-count-final">0</span>)</button>
                 <button type="button" data-history-filter="draft" class="history-filter-btn flex-1 sm:flex-none min-h-[38px] sm:min-h-0 whitespace-nowrap text-xs font-bold px-2.5 py-1.5 rounded-lg transition">Borradores (<span id="filter-count-draft">0</span>)</button>
               </div>
             </div>
