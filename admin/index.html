@@ -547,7 +547,7 @@
       <!-- ==================== PESTAÑA 2: HISTORIAL ==================== -->
       <section id="tab-history" class="hidden space-y-4 sm:space-y-5">
         <!-- KPIs -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4">
           <div class="bg-white rounded-2xl border p-3.5 sm:p-4 shadow-sm min-w-0" style="border-color: var(--line);">
             <p class="text-[11px] sm:text-xs font-bold uppercase tracking-wider truncate" style="color: var(--soft);">Cuentas guardadas</p>
             <p id="kpi-count" class="text-lg sm:text-xl xl:text-2xl font-extrabold mt-1 tabular-nums leading-tight" style="color: var(--ink);">0</p>
@@ -556,39 +556,54 @@
           <div class="bg-white rounded-2xl border p-3.5 sm:p-4 shadow-sm min-w-0" style="border-color: var(--line);">
             <p class="text-[11px] sm:text-xs font-bold uppercase tracking-wider truncate" style="color: var(--soft);">Total definitivo</p>
             <p id="kpi-total" class="text-lg sm:text-xl xl:text-2xl font-extrabold mt-1 break-words tabular-nums leading-tight" style="color: var(--violet);">$0</p>
+            <p id="kpi-period-label" class="text-[11px] font-medium mt-0.5 leading-snug" style="color: var(--soft);">Todo el historial</p>
           </div>
           <div class="bg-white rounded-2xl border p-3.5 sm:p-4 shadow-sm min-w-0" style="border-color: var(--line);">
             <p class="text-[11px] sm:text-xs font-bold uppercase tracking-wider truncate" style="color: var(--soft);">Mes en curso</p>
             <p id="kpi-month" class="text-lg sm:text-xl xl:text-2xl font-extrabold mt-1 break-words tabular-nums leading-tight" style="color: var(--magenta);">$0</p>
-          </div>
-          <div class="bg-white rounded-2xl border p-3.5 sm:p-4 shadow-sm min-w-0" style="border-color: var(--line);">
-            <p class="text-[11px] sm:text-xs font-bold uppercase tracking-wider truncate" style="color: var(--soft);">Promedio por cuenta</p>
-            <p id="kpi-avg" class="text-lg sm:text-xl xl:text-2xl font-extrabold mt-1 break-words tabular-nums leading-tight" style="color: var(--blue);">$0</p>
+            <p class="text-[11px] font-medium mt-0.5 leading-snug" style="color: var(--soft);">Mes calendario actual</p>
           </div>
         </div>
 
         <!-- Lista, filtros y buscador -->
         <div class="bg-white rounded-2xl border shadow-sm overflow-hidden" style="border-color: var(--line);">
-          <div class="p-3 sm:p-4 border-b flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-3" style="border-color: var(--line); background: var(--mist);">
-            <div class="flex flex-col sm:flex-row sm:items-center gap-2 flex-1 min-w-0">
-              <div class="relative w-full sm:flex-1 sm:max-w-md min-w-0">
-                <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
-                </svg>
-                <input type="text" id="history-search" class="chroma-input pl-9" placeholder="Buscar por orden, cliente, CC/NIT o servicio...">
+          <div class="p-3 sm:p-4 border-b space-y-2.5 sm:space-y-3" style="border-color: var(--line); background: var(--mist);">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-3">
+              <div class="flex flex-col sm:flex-row sm:items-center gap-2 flex-1 min-w-0">
+                <div class="relative w-full sm:flex-1 sm:max-w-md min-w-0">
+                  <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+                  </svg>
+                  <input type="text" id="history-search" class="chroma-input pl-9" placeholder="Buscar por orden, cliente, CC/NIT o servicio...">
+                </div>
+
+                <!-- Filtros por estado -->
+                <div class="flex w-full sm:w-auto sm:inline-flex items-center gap-1 p-1 rounded-xl border bg-white overflow-x-auto custom-scroll" style="border-color: var(--line);">
+                  <button type="button" data-history-filter="all" class="history-filter-btn active flex-1 sm:flex-none min-h-[38px] sm:min-h-0 whitespace-nowrap text-xs font-bold px-2.5 py-1.5 rounded-lg transition">Todas (<span id="filter-count-all">0</span>)</button>
+                  <button type="button" data-history-filter="final" class="history-filter-btn flex-1 sm:flex-none min-h-[38px] sm:min-h-0 whitespace-nowrap text-xs font-bold px-2.5 py-1.5 rounded-lg transition">Definitivas (<span id="filter-count-final">0</span>)</button>
+                  <button type="button" data-history-filter="draft" class="history-filter-btn flex-1 sm:flex-none min-h-[38px] sm:min-h-0 whitespace-nowrap text-xs font-bold px-2.5 py-1.5 rounded-lg transition">Borradores (<span id="filter-count-draft">0</span>)</button>
+                </div>
               </div>
 
-              <!-- Filtros por estado -->
-              <div class="flex w-full sm:w-auto sm:inline-flex items-center gap-1 p-1 rounded-xl border bg-white overflow-x-auto custom-scroll" style="border-color: var(--line);">
-                <button type="button" data-history-filter="all" class="history-filter-btn active flex-1 sm:flex-none min-h-[38px] sm:min-h-0 whitespace-nowrap text-xs font-bold px-2.5 py-1.5 rounded-lg transition">Todas (<span id="filter-count-all">0</span>)</button>
-                <button type="button" data-history-filter="final" class="history-filter-btn flex-1 sm:flex-none min-h-[38px] sm:min-h-0 whitespace-nowrap text-xs font-bold px-2.5 py-1.5 rounded-lg transition">Definitivas (<span id="filter-count-final">0</span>)</button>
-                <button type="button" data-history-filter="draft" class="history-filter-btn flex-1 sm:flex-none min-h-[38px] sm:min-h-0 whitespace-nowrap text-xs font-bold px-2.5 py-1.5 rounded-lg transition">Borradores (<span id="filter-count-draft">0</span>)</button>
-              </div>
+              <button type="button" id="history-new-btn" class="w-full md:w-auto min-h-[44px] md:min-h-[40px] chroma-gradient-btn text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-xl shrink-0">
+                + Nueva cuenta
+              </button>
             </div>
 
-            <button type="button" id="history-new-btn" class="w-full md:w-auto min-h-[44px] md:min-h-[40px] chroma-gradient-btn text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-xl shrink-0">
-              + Nueva cuenta
-            </button>
+            <!-- Filtro por rango de fechas -->
+            <div class="flex flex-col sm:flex-row sm:items-end gap-2 pt-2.5 border-t" style="border-color: var(--line);">
+              <div class="flex-1 sm:flex-none sm:w-44">
+                <label for="history-date-from" class="block text-[11px] font-bold uppercase tracking-wider mb-1" style="color: var(--soft);">Desde</label>
+                <input type="date" id="history-date-from" class="chroma-input py-1.5 text-xs sm:text-sm font-semibold">
+              </div>
+              <div class="flex-1 sm:flex-none sm:w-44">
+                <label for="history-date-to" class="block text-[11px] font-bold uppercase tracking-wider mb-1" style="color: var(--soft);">Hasta</label>
+                <input type="date" id="history-date-to" class="chroma-input py-1.5 text-xs sm:text-sm font-semibold">
+              </div>
+              <button type="button" id="history-date-clear" class="min-h-[40px] px-3 py-2 rounded-xl text-xs font-bold border bg-white hover:bg-purple-50 transition sm:mb-[1px]" style="border-color: var(--line); color: var(--violet);">
+                Limpiar fechas
+              </button>
+            </div>
           </div>
 
           <!-- Tabla escritorio (>= 1024px) -->

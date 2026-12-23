@@ -1288,32 +1288,58 @@
 
   function renderHistory() {
     const all = getInvoices();
-    const finals = all.filter((i) => getInvoiceStatus(i) === 'final');
-    const drafts = all.filter((i) => getInvoiceStatus(i) === 'draft');
+    const dateFrom = (document.getElementById('history-date-from').value || '').trim();
+    const dateTo = (document.getElementById('history-date-to').value || '').trim();
     const query = (document.getElementById('history-search').value || '').trim().toLowerCase();
 
-    const totalDef = finals.reduce((acc, inv) => acc + calculateInvoiceTotal(inv.services), 0);
+    // Cuentas dentro del rango de fechas seleccionado
+    const inPeriod = all.filter((inv) => {
+      const d = String(inv.date || '');
+      if (dateFrom && d < dateFrom) return false;
+      if (dateTo && d > dateTo) return false;
+      return true;
+    });
+
+    const periodFinals = inPeriod.filter((i) => getInvoiceStatus(i) === 'final');
+    const periodDrafts = inPeriod.filter((i) => getInvoiceStatus(i) === 'draft');
+
+    // KPIs según el período seleccionado
+    const totalDef = periodFinals.reduce((acc, inv) => acc + calculateInvoiceTotal(inv.services), 0);
+
+    // Mes en curso: siempre solo el mes calendario actual
+    const allFinals = all.filter((i) => getInvoiceStatus(i) === 'final');
     const nowPrefix = getTodayLocalISO().slice(0, 7);
-    const monthDef = finals
+    const monthDef = allFinals
       .filter((inv) => String(inv.date || '').startsWith(nowPrefix))
       .reduce((acc, inv) => acc + calculateInvoiceTotal(inv.services), 0);
-    const avgDef = finals.length ? totalDef / finals.length : 0;
 
-    document.getElementById('kpi-count').textContent = String(all.length);
-    document.getElementById('kpi-count-detail').textContent = `${finals.length} definitivas · ${drafts.length} borradores`;
+    document.getElementById('kpi-count').textContent = String(inPeriod.length);
+    document.getElementById('kpi-count-detail').textContent = `${periodFinals.length} definitivas · ${periodDrafts.length} borradores`;
     document.getElementById('kpi-total').textContent = formatCOP(totalDef);
     document.getElementById('kpi-month').textContent = formatCOP(monthDef);
-    document.getElementById('kpi-avg').textContent = formatCOP(avgDef);
 
-    document.getElementById('filter-count-all').textContent = String(all.length);
-    document.getElementById('filter-count-final').textContent = String(finals.length);
-    document.getElementById('filter-count-draft').textContent = String(drafts.length);
+    const periodLabelEl = document.getElementById('kpi-period-label');
+    if (periodLabelEl) {
+      if (dateFrom && dateTo) {
+        periodLabelEl.textContent = `${formatDateDDMMYYYY(dateFrom)} al ${formatDateDDMMYYYY(dateTo)}`;
+      } else if (dateFrom) {
+        periodLabelEl.textContent = `Desde ${formatDateDDMMYYYY(dateFrom)}`;
+      } else if (dateTo) {
+        periodLabelEl.textContent = `Hasta ${formatDateDDMMYYYY(dateTo)}`;
+      } else {
+        periodLabelEl.textContent = 'Todo el historial';
+      }
+    }
+
+    document.getElementById('filter-count-all').textContent = String(inPeriod.length);
+    document.getElementById('filter-count-final').textContent = String(periodFinals.length);
+    document.getElementById('filter-count-draft').textContent = String(periodDrafts.length);
 
     document.querySelectorAll('.history-filter-btn').forEach((btn) => {
       btn.classList.toggle('active', btn.getAttribute('data-history-filter') === historyFilter);
     });
 
-    const filtered = all.filter((inv) => {
+    const filtered = inPeriod.filter((inv) => {
       const status = getInvoiceStatus(inv);
       if (historyFilter !== 'all' && status !== historyFilter) return false;
       if (!query) return true;
@@ -1625,6 +1651,13 @@
     });
 
     document.getElementById('history-search').addEventListener('input', renderHistory);
+    document.getElementById('history-date-from').addEventListener('change', renderHistory);
+    document.getElementById('history-date-to').addEventListener('change', renderHistory);
+    document.getElementById('history-date-clear').addEventListener('click', () => {
+      document.getElementById('history-date-from').value = '';
+      document.getElementById('history-date-to').value = '';
+      renderHistory();
+    });
 
     document.querySelectorAll('.history-filter-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
