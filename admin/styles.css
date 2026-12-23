@@ -444,18 +444,28 @@ select.chroma-input {
 }
 
 .inv-doc-number-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  padding: 6px 16px;
-  border-radius: 999px;
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: #ffffff;
-  font-variant-numeric: tabular-nums;
+display: inline-block;
+background: rgba(255, 255, 255, 0.14);
+border: 1px solid rgba(255, 255, 255, 0.28);
+padding: 6px 16px;
+border-radius: 999px;
+font-size: 16px;
+font-weight: 700;
+line-height: 20px;
+letter-spacing: 0.04em;
+color: #ffffff;
+font-variant-numeric: tabular-nums;
+vertical-align: middle;
+}
+
+.inv-doc-number-pill > span {
+display: inline-block;
+line-height: 20px;
+vertical-align: middle;
+}
+
+.inv-doc-number-pill > span:first-child {
+margin-right: 6px;
 }
 
 .inv-body {
@@ -659,32 +669,38 @@ select.chroma-input {
 }
 
 .inv-footer {
-  background: linear-gradient(90deg, #0b0620 0%, #31043e 55%, #5a0058 100%);
-  color: #ffffff;
-  padding: 18px 34px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 14px;
-  font-size: 12.5px;
-  font-weight: 500;
-  letter-spacing: 0.015em;
+background: linear-gradient(90deg, #0b0620 0%, #31043e 55%, #5a0058 100%);
+color: #ffffff;
+padding: 18px 34px;
+text-align: center;
+line-height: 20px;
+font-size: 12.5px;
+font-weight: 500;
+letter-spacing: 0.015em;
 }
 
 .inv-footer-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  white-space: nowrap;
+display: inline-block;
+line-height: 18px;
+vertical-align: middle;
+white-space: nowrap;
+margin: 0 7px;
+}
+
+.inv-footer-item svg {
+display: inline-block;
+vertical-align: -2px;
+margin-right: 6px;
 }
 
 .inv-footer-sep {
-  width: 4px;
-  height: 4px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.45);
-  display: inline-block;
+width: 4px;
+height: 4px;
+border-radius: 999px;
+background: rgba(255, 255, 255, 0.45);
+display: inline-block;
+vertical-align: middle;
+margin: 0 4px;
 }
 
 /* ================= IMPRESIÓN / PDF NATIVO VECTORIAL ================= */
