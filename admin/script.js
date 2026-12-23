@@ -7,7 +7,9 @@
 
   const SHEET_WIDTH = 816;
   const SHEET_HEIGHT = 1056;
-
+  
+  let cachedConfig = Object.assign({}, DEFAULT_CONFIG);
+  
   const DEFAULT_CONFIG = {
     issuerName: 'Karol Hernández',
     issuerId: 'CC 1030554500',
@@ -19,7 +21,6 @@
 
   // -------------------- Estado en memoria --------------------
   let csrfToken = '';
-  let cachedConfig = Object.assign({}, DEFAULT_CONFIG);
   let cachedInvoices = [];
 
   let currentServices = [];
