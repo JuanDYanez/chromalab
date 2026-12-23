@@ -1,15 +1,38 @@
-
 (function () {
-  'use strict'; 
+  'use strict';
 
   // -------------------- Configuración y constantes --------------------
   const API_URL = 'api/api.php';
   const LOGO_SRC = 'LogoHBlanco_2.png';
 
+  const SHEET_WIDTH = 816;
+  const SHEET_HEIGHT = 1056;
+
+  const DEFAULT_CONFIG = {
+    issuerName: 'Karol Hernández',
+    issuerId: 'CC 1030554500',
+    issuerPhone: '3233054665',
+    payMethod: 'Nequi',
+    payAccount: '3233054665',
+    payHolder: 'Karol Hernández'
+  };
+
+  // -------------------- Estado en memoria --------------------
   let csrfToken = '';
   let cachedConfig = Object.assign({}, DEFAULT_CONFIG);
   let cachedInvoices = [];
 
+  let currentServices = [];
+  let editingInvoiceId = null;
+  let editingInvoiceStatus = null;  // 'draft' | 'final' | null
+  let historyFilter = 'all';        // 'all' | 'final' | 'draft'
+  let mobileGeneratorView = 'form'; // 'form' | 'preview'
+  let isFitMode = true;
+  let currentZoom = 0.72;
+  let previewResizeObserver = null;
+  let appInitialized = false;
+
+  // -------------------- Cliente API (PHP + MySQL) --------------------
   async function apiRequest(action, method, payload) {
     const httpMethod = method || 'GET';
     const headers = { 'Accept': 'application/json' };
@@ -66,48 +89,7 @@
     updateHistoryBadge();
   }
 
-  const SHEET_WIDTH = 816;
-  const SHEET_HEIGHT = 1056;
-
-  const DEFAULT_CONFIG = {
-    issuerName: 'Karol Hernández',
-    issuerId: 'CC 1030554500',
-    issuerPhone: '3233054665',
-    payMethod: 'Nequi',
-    payAccount: '3233054665',
-    payHolder: 'Karol Hernández'
-  };
-
-  const INITIAL_SAMPLE_INVOICE = {
-    id: 'sample-202612-001',
-    status: 'final',
-    orderNumber: '202612-001',
-    date: '2026-12-21',
-    clientName: 'D-Dent Aditamentos SAS',
-    clientId: 'NIT 901372377-5',
-    services: [
-      { name: 'Fresado con chimenea', unitPrice: 60000, qty: 6 },
-      { name: 'Fresado sin chimenea', unitPrice: 50000, qty: 4 },
-      { name: 'Encía caso completo', unitPrice: 90000, qty: 1 }
-    ],
-    issuer: Object.assign({}, DEFAULT_CONFIG),
-    updatedAt: new Date().toISOString()
-  };
-
-  // -------------------- Estado en memoria --------------------
-  const memoryStorage = {};
-  let currentServices = [];
-  let editingInvoiceId = null;
-  let editingInvoiceStatus = null;  // 'draft' | 'final' | null
-  let historyFilter = 'all';        // 'all' | 'final' | 'draft'
-  let mobileGeneratorView = 'form'; // 'form' | 'preview'
-  let isFitMode = true;
-  let currentZoom = 0.72;
-  let previewResizeObserver = null;
-  let appInitialized = false;
-
-  // -------------------- Utilidades de almacenamiento seguro --------------------
-  
+  // -------------------- Caché de configuración e historial --------------------
   function getConfig() {
     return Object.assign({}, cachedConfig);
   }
@@ -158,9 +140,6 @@
     return 'inv-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
   }
 
-  /**
-   * Formatea un valor numérico a pesos colombianos sin decimales (ej. $650.000).
-   */
   function formatCOP(value) {
     const num = Math.round(Number(value) || 0);
     const absStr = Math.abs(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -182,9 +161,6 @@
     return `${parts[2]}/${parts[1]}/${parts[0]}`;
   }
 
-  /**
-   * Deriva el prefijo AAAAMM- directamente desde la fecha local evitando desfases UTC.
-   */
   function getPrefixFromDate(isoDate) {
     const source = isoDate && /^\d{4}-\d{2}-\d{2}$/.test(isoDate) ? isoDate : getTodayLocalISO();
     const parts = source.split('-');
@@ -204,9 +180,6 @@
     return { prefix: match[1], seq: normalizeSeq(match[2]) };
   }
 
-  /**
-   * Calcula el siguiente consecutivo disponible (001..999) para el prefijo AAAAMM-.
-   */
   function getNextConsecutiveForPrefix(prefix) {
     const invoices = getInvoices();
     let maxNum = 0;
@@ -553,9 +526,6 @@
     }
   }
 
-  /**
-   * Renderiza las filas editables de servicios incluyendo el control de cantidad con flechas.
-   */
   function renderServicesForm() {
     const container = document.getElementById('services-list');
     if (!container) return;
@@ -1050,19 +1020,19 @@
         {
           label: 'Confirmar y descargar PDF',
           variant: 'primary',
-         onClick: async () => {
-          try {
-            await upsertInvoice(record);
-            editingInvoiceId = record.id;
-            editingInvoiceStatus = 'final';
-            updateSeqHint();
-            updatePreview();
-            showToast(`Cuenta ${record.orderNumber} guardada definitivamente.`, 'success');
-            await exportCurrentSheetToPDF(`Cuenta-de-Cobro-${record.orderNumber}.pdf`);
-          } catch (err) {
-            showToast(err.message || 'No se pudo guardar la cuenta en la base de datos.', 'error');
+          onClick: async () => {
+            try {
+              await upsertInvoice(record);
+              editingInvoiceId = record.id;
+              editingInvoiceStatus = 'final';
+              updateSeqHint();
+              updatePreview();
+              showToast(`Cuenta ${record.orderNumber} guardada definitivamente.`, 'success');
+              await exportCurrentSheetToPDF(`Cuenta-de-Cobro-${record.orderNumber}.pdf`);
+            } catch (err) {
+              showToast(err.message || 'No se pudo guardar la cuenta en la base de datos.', 'error');
+            }
           }
-        }
         }
       ]
     });
@@ -1158,10 +1128,6 @@
     });
   }
 
-  /**
-   * Clona la hoja Carta fuera de pantalla, rasteriza en 2x con html2canvas y exporta a PDF.
-   * Si las librerías CDN no cargan, abre la impresión vectorial nativa del navegador.
-   */
   async function exportCurrentSheetToPDF(customFileName) {
     const btn = document.getElementById('save-download-btn');
     const mobileSaveBtn = document.getElementById('mobile-bar-save-btn');
@@ -1209,7 +1175,6 @@
       clone.style.minHeight = `${SHEET_HEIGHT}px`;
       uniquifySvgIdsInClone(clone, 'exp');
 
-      // Preservar proporción real del logo PNG en html2canvas
       const origLogoImg = original.querySelector('#pv-brand-logo img');
       const cloneLogoImg = clone.querySelector('#pv-brand-logo img');
       if (origLogoImg && cloneLogoImg && origLogoImg.complete && origLogoImg.naturalWidth > 0 && origLogoImg.naturalHeight > 0) {
@@ -1286,7 +1251,6 @@
     const drafts = all.filter((i) => getInvoiceStatus(i) === 'draft');
     const query = (document.getElementById('history-search').value || '').trim().toLowerCase();
 
-    // Los totales financieros se calculan únicamente sobre cuentas definitivas
     const totalDef = finals.reduce((acc, inv) => acc + calculateInvoiceTotal(inv.services), 0);
     const nowPrefix = getTodayLocalISO().slice(0, 7);
     const monthDef = finals
@@ -1466,6 +1430,7 @@
       inp.type = inp.type === 'password' ? 'text' : 'password';
     });
 
+    // Login real contra PHP + MySQL
     document.getElementById('login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const u = document.getElementById('login-user').value.trim();
@@ -1496,7 +1461,7 @@
       }
     });
 
-    // Cabecera
+    // Logout real en PHP
     document.getElementById('logout-btn').addEventListener('click', async () => {
       try {
         await apiRequest('logout', 'POST', {});
@@ -1513,12 +1478,10 @@
     document.getElementById('header-new-btn').addEventListener('click', () => startNewInvoice());
     document.getElementById('history-new-btn').addEventListener('click', () => startNewInvoice());
 
-    // Pestañas principales
     document.querySelectorAll('.nav-tab[data-tab]').forEach((tabBtn) => {
       tabBtn.addEventListener('click', () => switchTab(tabBtn.getAttribute('data-tab')));
     });
 
-    // Conmutador móvil/tablet y barra inferior fija
     document.querySelectorAll('.mobile-gen-tab[data-mobile-view]').forEach((btn) => {
       btn.addEventListener('click', () => {
         setMobileGeneratorView(btn.getAttribute('data-mobile-view'));
@@ -1533,7 +1496,6 @@
 
     document.getElementById('mobile-bar-save-btn').addEventListener('click', saveFinalAndDownload);
 
-    // Fecha y consecutivo compuesto AAAAMM-###
     document.getElementById('doc-date').addEventListener('change', (e) => {
       const newPrefix = getPrefixFromDate(e.target.value);
       const prefixEl = document.getElementById('doc-prefix');
@@ -1567,7 +1529,6 @@
       updatePreview();
     });
 
-    // Cliente y selector CC / NIT
     document.getElementById('client-name').addEventListener('input', updatePreview);
 
     document.getElementById('client-id-type').addEventListener('change', () => {
@@ -1587,14 +1548,12 @@
       updatePreview();
     });
 
-    // Agregar fila de servicio
     document.getElementById('add-service-btn').addEventListener('click', () => {
       currentServices.push({ name: '', unitPrice: 0, qty: 1 });
       renderServicesForm();
       updatePreview();
     });
 
-    // Acordeón de datos de pago del emisor
     document.getElementById('toggle-issuer-btn').addEventListener('click', () => {
       const panel = document.getElementById('issuer-panel');
       const chevron = document.getElementById('issuer-chevron');
@@ -1625,12 +1584,10 @@
       showToast('Datos de pago restaurados a los valores base.', 'info');
     });
 
-    // Los 3 botones de acción principales
     document.getElementById('save-draft-btn').addEventListener('click', saveDraft);
     document.getElementById('save-download-btn').addEventListener('click', saveFinalAndDownload);
     document.getElementById('clear-form-btn').addEventListener('click', clearFormWithConfirm);
 
-    // Controles de zoom de vista previa
     document.getElementById('zoom-out-btn').addEventListener('click', () => {
       isFitMode = false;
       currentZoom = Math.max(0.28, currentZoom - 0.1);
@@ -1648,7 +1605,6 @@
       applyPreviewZoom();
     });
 
-    // Historial: búsqueda y filtros
     document.getElementById('history-search').addEventListener('input', renderHistory);
 
     document.querySelectorAll('.history-filter-btn').forEach((btn) => {
@@ -1664,20 +1620,27 @@
   }
 
   // -------------------- Arranque --------------------
-async function initApp() {
-      try {
-    const sess = await apiRequest('session', 'GET');
-    if (sess.authenticated) {
-      await syncFromServer();
-      startNewInvoice({ toast: false });
-      showAppView();
-    } else {
+  async function initApp() {
+    if (appInitialized) return;
+    appInitialized = true;
+
+    try {
+      applyLogoAssets();
+      bindEvents();
+      setupResizeObserver();
+
+      const sess = await apiRequest('session', 'GET');
+      if (sess.authenticated) {
+        await syncFromServer();
+        startNewInvoice({ toast: false });
+        showAppView();
+      } else {
+        showLoginView();
+      }
+    } catch (err) {
+      console.error('Error al inicializar la aplicación:', err);
       showLoginView();
     }
-  } catch (sessErr) {
-    console.error('Error verificando sesión:', sessErr);
-    showLoginView();
-  }
   }
 
   if (document.readyState === 'loading') {
