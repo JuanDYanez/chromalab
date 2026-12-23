@@ -2828,29 +2828,29 @@
           inp.type = inp.type === 'password' ? 'text' : 'password';
         });
 
-        // document.getElementById('login-form').addEventListener('submit', (e) => {
-        //   e.preventDefault();
-        //   const u = document.getElementById('login-user').value.trim();
-        //   const p = document.getElementById('login-pass').value;
-        //   const errEl = document.getElementById('login-error');
+        document.getElementById('login-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const u = document.getElementById('login-user').value.trim();
+          const p = document.getElementById('login-pass').value;
+          const errEl = document.getElementById('login-error');
 
-        //   if (u === DEMO_USER && p === DEMO_PASS) {
-        //     errEl.classList.add('hidden');
-        //     setSessionAuth(true);
-        //     showAppView();
-        //     showToast('Sesión iniciada. ¡Bienvenido a Chroma!', 'success');
-        //   } else {
-        //     errEl.textContent = 'Usuario o contraseña incorrectos. Usa admin / Chroma2026! para la demostración.';
-        //     errEl.classList.remove('hidden');
-        //   }
-        // });
+          if (u === DEMO_USER && p === DEMO_PASS) {
+            errEl.classList.add('hidden');
+            setSessionAuth(true);
+            showAppView();
+            showToast('Sesión iniciada. ¡Bienvenido a Chroma!', 'success');
+          } else {
+            errEl.textContent = 'Usuario o contraseña incorrectos. Usa admin / Chroma2026! para la demostración.';
+            errEl.classList.remove('hidden');
+          }
+        });
 
         // Header
-        // document.getElementById('logout-btn').addEventListener('click', () => {
-        //   setSessionAuth(false);
-        //   showLoginView();
-        //   showToast('Sesión cerrada correctamente.', 'info');
-        // });
+        document.getElementById('logout-btn').addEventListener('click', () => {
+          setSessionAuth(false);
+          showLoginView();
+          showToast('Sesión cerrada correctamente.', 'info');
+        });
 
         document.getElementById('header-new-btn').addEventListener('click', () => startNewInvoice());
         document.getElementById('history-new-btn').addEventListener('click', () => startNewInvoice());

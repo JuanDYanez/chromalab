@@ -1,6 +1,6 @@
 
 (function () {
-  'use strict';
+  'use strict'; 
 
   // -------------------- Configuración y constantes --------------------
   const API_URL = 'api/api.php';
