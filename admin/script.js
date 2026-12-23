@@ -1,15 +1,25 @@
-/* =========================================================================
-   CHROMA LABORATORIO DENTAL · GENERADOR DE CUENTAS DE COBRO
-   Lógica principal de interfaz, cálculos, historial y exportación a PDF
-   ========================================================================= */
+// -------------------- Arranque --------------------
+      function initApp() {
+        if (appInitialized) return;
+        appInitialized = true;
 
-// Configuración de tipografía oficial para Tailwind Play CDN
-if (window.tailwind) {
-  window.tailwind.config = {
-    theme: {
-      extend: {
-        fontFamily: {
-          sans: ['Fira Sans', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif']
+        try {
+          applyLogoAssets();
+          bindEvents();
+          setupResizeObserver();
+
+          // Arrancar siempre con el formulario vacío, fecha de hoy y siguiente consecutivo disponible
+          startNewInvoice({ toast: false });
+          updateHistoryBadge();
+
+          if (getSessionAuth()) {
+            showAppView();
+          } else {
+            showLoginView();
+          }
+        } catch (err) {
+          console.error('Error al inicializar la aplicación:', err);
+          showToast('Ocurrió un error al cargar el aplicativo.', 'error');
         }
       }
     }
