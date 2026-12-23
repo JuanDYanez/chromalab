@@ -1358,7 +1358,6 @@
         <td class="py-3.5 px-4 text-right whitespace-nowrap">
           <div class="inline-flex items-center gap-1.5">
             <button type="button" data-action="edit" data-id="${escapeHtml(inv.id)}" class="text-xs font-bold px-2.5 py-1.5 rounded-lg border hover:bg-purple-50 transition" style="border-color: var(--line); color: var(--violet);">${editLabel}</button>
-            <button type="button" data-action="duplicate" data-id="${escapeHtml(inv.id)}" class="text-xs font-bold px-2.5 py-1.5 rounded-lg border hover:bg-blue-50 transition" style="border-color: var(--line); color: var(--blue);">Duplicar +1</button>
             <button type="button" data-action="pdf" data-id="${escapeHtml(inv.id)}" class="text-xs font-bold px-2.5 py-1.5 rounded-lg text-white chroma-gradient-btn">PDF</button>
             <button type="button" data-action="delete" data-id="${escapeHtml(inv.id)}" class="text-xs font-bold px-2.5 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 transition">Eliminar</button>
           </div>
@@ -1381,9 +1380,8 @@
           </div>
           <p class="font-extrabold text-base shrink-0 tabular-nums" style="color: var(--ink);">${formatCOP(total)}</p>
         </div>
-        <div class="grid grid-cols-2 gap-2 pt-2.5 border-t" style="border-color: var(--line);">
+        <div class="grid grid-cols-3 gap-2 pt-2.5 border-t" style="border-color: var(--line);">
           <button type="button" data-action="edit" data-id="${escapeHtml(inv.id)}" class="min-h-[40px] text-xs font-bold px-3 py-1.5 rounded-xl border hover:bg-purple-50" style="border-color: var(--line); color: var(--violet);">${editLabel}</button>
-          <button type="button" data-action="duplicate" data-id="${escapeHtml(inv.id)}" class="min-h-[40px] text-xs font-bold px-3 py-1.5 rounded-xl border hover:bg-blue-50" style="border-color: var(--line); color: var(--blue);">Duplicar +1</button>
           <button type="button" data-action="pdf" data-id="${escapeHtml(inv.id)}" class="min-h-[40px] text-xs font-bold px-3 py-1.5 rounded-xl text-white chroma-gradient-btn">PDF</button>
           <button type="button" data-action="delete" data-id="${escapeHtml(inv.id)}" class="min-h-[40px] text-xs font-bold px-3 py-1.5 rounded-xl border border-red-200 text-red-600 hover:bg-red-50">Eliminar</button>
         </div>
@@ -1405,18 +1403,6 @@
             switchTab('generator');
             const isDraft = getInvoiceStatus(target) === 'draft';
             showToast(isDraft ? `Continuando borrador ${target.orderNumber}` : `Editando cuenta ${target.orderNumber}`, 'info');
-          } else if (action === 'duplicate') {
-            const parsed = parseOrderNumber(target.orderNumber);
-            const prefix = parsed ? parsed.prefix : getPrefixFromDate(target.date);
-            const nextSeq = getNextConsecutiveForPrefix(prefix);
-            const cloned = JSON.parse(JSON.stringify(target));
-            cloned.id = generateId();
-            cloned.status = 'draft';
-            cloned.orderNumber = prefix + nextSeq;
-            loadInvoiceIntoForm(cloned, false);
-            setMobileGeneratorView('form');
-            switchTab('generator');
-            showToast(`Cuenta duplicada como ${cloned.orderNumber}`, 'info');
           } else if (action === 'pdf') {
             loadInvoiceIntoForm(target, false);
             if (window.innerWidth < 1024) setMobileGeneratorView('preview');
@@ -1558,14 +1544,6 @@
 
     document.getElementById('doc-seq').addEventListener('blur', (e) => {
       e.target.value = normalizeSeq(e.target.value);
-      updateSeqHint();
-      updatePreview();
-    });
-
-    document.getElementById('inc-seq-btn').addEventListener('click', () => {
-      const seqEl = document.getElementById('doc-seq');
-      const current = parseInt(normalizeSeq(seqEl.value), 10) || 0;
-      seqEl.value = String(Math.min(999, current + 1)).padStart(3, '0');
       updateSeqHint();
       updatePreview();
     });
