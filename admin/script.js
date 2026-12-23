@@ -7,8 +7,6 @@
 
   const SHEET_WIDTH = 816;
   const SHEET_HEIGHT = 1056;
-  
-  let cachedConfig = {};
 
   const DEFAULT_CONFIG = {
     issuerName: 'Karol Hernández',
@@ -21,6 +19,7 @@
 
   // -------------------- Estado en memoria --------------------
   let csrfToken = '';
+  let cachedConfig = Object.assign({}, DEFAULT_CONFIG);
   let cachedInvoices = [];
 
   let currentServices = [];
@@ -1175,6 +1174,47 @@
       clone.style.width = `${SHEET_WIDTH}px`;
       clone.style.minHeight = `${SHEET_HEIGHT}px`;
       uniquifySvgIdsInClone(clone, 'exp');
+
+      // Compensación vertical exclusiva para el motor de renderizado de html2canvas
+      const pill = clone.querySelector('.inv-doc-number-pill');
+      if (pill) {
+        pill.style.display = 'inline-block';
+        pill.style.padding = '5px 16px 9px';
+        pill.style.lineHeight = '1';
+        pill.querySelectorAll('span').forEach((sp) => {
+          sp.style.display = 'inline-block';
+          sp.style.position = 'relative';
+          sp.style.top = '-4px';
+          sp.style.lineHeight = '1';
+          sp.style.verticalAlign = 'middle';
+        });
+      }
+
+      const footer = clone.querySelector('.inv-footer');
+      if (footer) {
+        footer.style.padding = '15px 34px 19px';
+        footer.querySelectorAll('.inv-footer-item').forEach((item) => {
+          item.style.display = 'inline-block';
+          item.style.position = 'relative';
+          item.style.top = '-3px';
+          item.style.lineHeight = '1';
+          item.style.verticalAlign = 'middle';
+          const svg = item.querySelector('svg');
+          if (svg) {
+            svg.style.display = 'inline-block';
+            svg.style.position = 'relative';
+            svg.style.top = '3px';
+            svg.style.marginRight = '6px';
+            svg.style.verticalAlign = 'middle';
+          }
+        });
+        footer.querySelectorAll('.inv-footer-sep').forEach((sep) => {
+          sep.style.display = 'inline-block';
+          sep.style.position = 'relative';
+          sep.style.top = '-2px';
+          sep.style.verticalAlign = 'middle';
+        });
+      }
 
       const origLogoImg = original.querySelector('#pv-brand-logo img');
       const cloneLogoImg = clone.querySelector('#pv-brand-logo img');
