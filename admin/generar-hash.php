@@ -1,3 +1,0 @@
-<?php
-// ELIMINA ESTE ARCHIVO DESPUÉS DE COPIAR EL HASH
-echo password_hash('Luciana1511...', PASSWORD_DEFAULT);
