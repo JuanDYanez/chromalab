@@ -493,8 +493,8 @@
       pillEl.style.color = '#92400e';
       pillEl.style.border = '1px solid #f59e0b';
     } else {
-      modeEl.textContent = `Editando cuenta definitiva ${orderNum}`;
-      pillEl.textContent = 'Definitiva';
+      modeEl.textContent = `Editando cuenta facturada ${orderNum}`;
+      pillEl.textContent = 'Facturada';
       pillEl.style.background = '#d1fae5';
       pillEl.style.color = '#065f46';
       pillEl.style.border = '1px solid #10b981';
@@ -956,8 +956,8 @@
       const prefix = document.getElementById('doc-prefix').textContent.trim();
       const nextSeq = getNextConsecutiveForPrefix(prefix);
       showModal({
-        title: 'Cuenta definitiva protegida',
-        message: `La cuenta ${getCurrentOrderNumber()} ya está guardada como definitiva y no puede bajarse a borrador. ¿Deseas guardar estos cambios como un nuevo borrador (${prefix}${nextSeq})?`,
+        title: 'Cuenta facturada protegida',
+        message: `La cuenta ${getCurrentOrderNumber()} ya está guardada como facturada y no puede bajarse a borrador. ¿Deseas guardar estos cambios como un nuevo borrador (${prefix}${nextSeq})?`,
         buttons: [
           { label: 'Cancelar', variant: 'secondary' },
           {
@@ -1005,7 +1005,7 @@
     showModal({
       title: 'Confirmar guardado definitivo',
       html: `
-        <p class="mb-3">¿Deseas guardar esta cuenta de cobro de forma <strong>definitiva</strong> y descargar el archivo PDF?</p>
+        <p class="mb-3">¿Deseas guardar esta cuenta de cobro de forma <strong>facturada</strong> y descargar el archivo PDF?</p>
         <div class="rounded-xl p-3.5 border space-y-1.5 text-xs" style="background: var(--mist); border-color: var(--line);">
           <div class="flex justify-between gap-2"><span style="color: var(--soft);">Orden:</span><strong class="font-mono" style="color: var(--violet);">${escapeHtml(record.orderNumber)}</strong></div>
           <div class="flex justify-between gap-2"><span style="color: var(--soft);">Fecha:</span><strong>${escapeHtml(formatDateDDMMYYYY(record.date))}</strong></div>
@@ -1027,7 +1027,7 @@
               editingInvoiceStatus = 'final';
               updateSeqHint();
               updatePreview();
-              showToast(`Cuenta ${record.orderNumber} guardada definitivamente.`, 'success');
+              showToast(`Cuenta ${record.orderNumber} guardada con éxito.`, 'success');
               await exportCurrentSheetToPDF(`Cuenta-de-Cobro-${record.orderNumber}.pdf`);
             } catch (err) {
               showToast(err.message || 'No se pudo guardar la cuenta en la base de datos.', 'error');
@@ -1300,7 +1300,7 @@
     const avgDef = finals.length ? totalDef / finals.length : 0;
 
     document.getElementById('kpi-count').textContent = String(all.length);
-    document.getElementById('kpi-count-detail').textContent = `${finals.length} definitivas · ${drafts.length} borradores`;
+    document.getElementById('kpi-count-detail').textContent = `${finals.length} facturadas · ${drafts.length} borradores`;
     document.getElementById('kpi-total').textContent = formatCOP(totalDef);
     document.getElementById('kpi-month').textContent = formatCOP(monthDef);
     document.getElementById('kpi-avg').textContent = formatCOP(avgDef);
@@ -1342,7 +1342,7 @@
       const editLabel = isDraft ? 'Continuar' : 'Editar';
       const statusBadge = isDraft
         ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300">Borrador</span>'
-        : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">Definitiva</span>';
+        : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">Facturada</span>';
 
       const tr = document.createElement('tr');
       tr.className = 'hover:bg-purple-50/40 transition';
