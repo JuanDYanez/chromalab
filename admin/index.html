@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Chroma Laboratorio Dental · Generador de Cuentas de Cobro</title>
+
+  <!-- Tipografía oficial de marca: Fira Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Hoja de estilos separada del proyecto -->
+  <link rel="stylesheet" href="styles.css">
+
+  <!-- Librerías para exportación a PDF (jsPDF + html2canvas) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+
+  <!-- Lógica principal separada del proyecto -->
+  <script src="script.js" defer></script>
+</head>
+<body>
+
+  <!-- Contenedor global de notificaciones (Toast) -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[90] flex flex-col gap-2 max-w-[92vw] sm:max-w-sm pointer-events-none" aria-live="polite"></div>
+
+  <!-- Modal global reutilizable (bottom-sheet en móvil, centrado en PC) -->
+  <div id="app-modal" class="hidden fixed inset-0 z-[80] items-end sm:items-center justify-center bg-[#0b0620]/60 backdrop-blur-sm p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-enter modal-sheet w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl border overflow-hidden" style="border-color: var(--line);">
+      <div class="px-5 py-4 border-b flex items-center justify-between gap-3" style="border-color: var(--line); background: var(--mist);">
+        <h3 id="modal-title" class="text-base font-extrabold" style="color: var(--ink);">Confirmación</h3>
+        <button type="button" id="modal-close-x" class="w-9 h-9 rounded-xl flex items-center justify-center text-gray-500 hover:bg-purple-100 hover:text-[#5a0058] transition" aria-label="Cerrar">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="px-5 py-4">
+        <div id="modal-message" class="text-sm leading-relaxed" style="color: var(--text);"></div>
+      </div>
+      <div id="modal-actions" class="px-5 pb-5 pt-1 flex flex-col-reverse sm:flex-row sm:justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <!-- ==================== PANTALLA DE INICIO DE SESIÓN ==================== -->
+  <div id="login-view" class="chroma-login-bg min-h-screen flex items-center justify-center p-4 sm:p-6">
+    <div class="w-full max-w-md">
+      <!-- Logo horizontal blanco (LogoHBlanco_2.png) -->
+      <div class="flex flex-col items-center justify-center mb-6">
+        <div id="login-brand-logo" class="login-logo-slot flex items-center justify-center min-h-[64px] sm:min-h-[76px]"></div>
+        <p class="text-purple-200/85 text-xs sm:text-sm font-medium mt-2 tracking-wide">Generador de Cuentas de Cobro</p>
+      </div>
+
+      <!-- Tarjeta de login -->
+      <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-white/40 p-6 sm:p-8">
+        <div class="mb-5">
+          <h2 class="text-xl font-extrabold" style="color: var(--ink);">Iniciar sesión</h2>
+          <p class="text-xs sm:text-sm mt-1" style="color: var(--soft);">Accede al panel para crear, administrar y descargar cuentas de cobro en PDF.</p>
+        </div>
+
+        <form id="login-form" class="space-y-4" novalidate>
+          <div>
+            <label for="login-user" class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--soft);">Usuario</label>
+            <input type="text" id="login-user" class="chroma-input" autocomplete="username" placeholder="Ej. admin" required>
+          </div>
+
+          <div>
+            <label for="login-pass" class="block text-xs font-bold uppercase tracking-wider mb-1.5" style="color: var(--soft);">Contraseña</label>
+            <div class="relative">
+              <input type="password" id="login-pass" class="chroma-input pr-11" autocomplete="current-password" placeholder="Ingresa tu contraseña" required>
+              <button type="button" id="toggle-pass-btn" class="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg flex items-center justify-center text-gray-400 hover:text-[#5a0058] hover:bg-purple-50 transition" title="Mostrar u ocultar contraseña" aria-label="Mostrar u ocultar contraseña">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div id="login-error" class="hidden text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2.5"></div>
+
+          <button type="submit" class="w-full min-h-[48px] chroma-gradient-btn text-white font-bold rounded-xl text-sm shadow-lg">
+            Ingresar al panel
+          </button>
+        </form>
+
+        <!-- Credenciales de demostración (retirar al conectar PHP + MySQL) -->
+        <div class="mt-5 p-3.5 rounded-2xl border flex items-center justify-between gap-3" style="background: var(--mist); border-color: var(--line);">
+          <div class="text-xs leading-relaxed min-w-0">
+            <p class="font-extrabold" style="color: var(--violet);">Acceso demo local</p>
+            <p class="truncate" style="color: var(--soft);">Usuario: <strong class="font-mono" style="color: var(--ink);">admin</strong> · Clave: <strong class="font-mono" style="color: var(--ink);">Chroma2026!</strong></p>
+          </div>
+          <button type="button" id="fill-demo-btn" class="shrink-0 min-h-[38px] text-xs font-bold px-3 py-1.5 rounded-xl border bg-white hover:bg-purple-50 transition" style="border-color: var(--violet); color: var(--violet);">
+            Rellenar
+          </button>
+        </div>
+
+        <p class="text-[11px] text-center mt-4 leading-snug" style="color: var(--soft);">
+          En producción, la autenticación se conecta a <strong>PHP + MySQL</strong> en Hostinger según tu guía de despliegue.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== APLICACIÓN PRINCIPAL ==================== -->
+  <div id="app-view" class="hidden min-h-screen flex flex-col">
+
+    <!-- Banner / Cabecera principal -->
+    <header id="app-header" class="chroma-header-bg text-white sticky top-0 z-40 shadow-lg">
+      <div class="max-w-[1520px] mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-3">
+        <!-- Marca con logo horizontal LogoHBlanco_2.png -->
+        <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+          <div id="brand-header-logo" class="header-logo-slot shrink-0 flex items-center min-h-[36px] sm:min-h-[44px]"></div>
+          <h1 class="sr-only">Chroma Laboratorio Dental</h1>
+          <span class="hidden sm:block w-px h-7 bg-white/20 shrink-0" aria-hidden="true"></span>
+          <p class="hidden sm:block text-purple-200/85 text-xs font-medium tracking-wide truncate">Cuentas de Cobro · Formato Carta PDF</p>
+        </div>
+
+        <!-- Acciones rápidas -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button type="button" id="header-new-btn" class="inline-flex items-center gap-1.5 min-h-[38px] sm:min-h-0 text-xs sm:text-sm font-bold px-3 sm:px-3.5 py-2 rounded-xl text-white chroma-gradient-btn shadow-md">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M12 5v14M5 12h14"/>
+            </svg>
+            <span class="sm:hidden">Nueva</span>
+            <span class="hidden sm:inline">Nueva cuenta</span>
+          </button>
+
+          <button type="button" id="logout-btn" class="inline-flex items-center justify-center gap-1.5 min-h-[38px] min-w-[38px] sm:min-h-0 sm:min-w-0 text-xs sm:text-sm font-semibold px-2.5 sm:px-3 py-2 rounded-xl text-white/85 border border-white/20 hover:bg-white/10 transition" title="Cerrar sesión" aria-label="Cerrar sesión">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>
+            </svg>
+            <span class="hidden sm:inline">Salir</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de pestañas -->
+      <div class="border-t border-white/10">
+        <div class="max-w-[1520px] mx-auto px-3 sm:px-6 py-1.5 sm:py-2 flex items-center gap-1.5">
+          <button type="button" id="nav-tab-generator" class="nav-tab active flex-1 sm:flex-none min-h-[40px] sm:min-h-0 justify-center inline-flex items-center gap-2" data-tab="generator">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/>
+              <path d="M14 2v6h6M8 13h8M8 17h5"/>
+            </svg>
+            Generador
+          </button>
+          <button type="button" id="nav-tab-history" class="nav-tab flex-1 sm:flex-none min-h-[40px] sm:min-h-0 justify-center inline-flex items-center gap-2" data-tab="history">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+              <path d="M3 3v5h5M12 7v5l4 2"/>
+            </svg>
+            Historial
+            <span id="history-count-badge" class="ml-0.5 text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/15 text-white">0</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Contenido principal -->
+    <main id="main-content" class="flex-1 max-w-[1520px] w-full mx-auto px-3 sm:px-6 py-4 sm:py-6">
+
+      <!-- ==================== PESTAÑA 1: GENERADOR ==================== -->
+      <section id="tab-generator" class="w-full pb-24 lg:pb-0">
+        <!-- Conmutador exclusivo móvil/tablet -->
+        <div id="mobile-generator-switcher" class="lg:hidden mb-3.5 p-1 rounded-2xl bg-white border shadow-sm grid grid-cols-2 gap-1" style="border-color: var(--line);">
+          <button type="button" class="mobile-gen-tab active min-h-[42px] rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5" data-mobile-view="form">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+              <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+            </svg>
+            Formulario
+          </button>
+          <button type="button" class="mobile-gen-tab min-h-[42px] rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5" data-mobile-view="preview">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+            Vista previa PDF
+          </button>
+        </div>
+
+        <div id="generator-grid" class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 xl:gap-6 items-start">
+
+          <!-- Columna Izquierda: Formulario -->
+          <div id="generator-form-col" class="lg:col-span-5 bg-white rounded-2xl border shadow-sm overflow-hidden" style="border-color: var(--line);">
+            <!-- Cabecera del formulario -->
+            <div class="px-4 sm:px-5 py-3.5 border-b flex items-center justify-between gap-2" style="border-color: var(--line); background: var(--mist);">
+              <div class="min-w-0">
+                <h2 class="text-sm sm:text-base font-extrabold" style="color: var(--ink);">Datos de la cuenta de cobro</h2>
+                <p id="form-mode-indicator" class="text-[11px] font-semibold mt-0.5" style="color: var(--soft);">Nueva cuenta · Sin guardar</p>
+              </div>
+              <span id="form-status-pill" class="hidden shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full"></span>
+            </div>
+
+            <div class="p-4 sm:p-5 space-y-5">
+              <!-- Bloque 1: Fecha primero + Número de orden compuesto -->
+              <div class="space-y-3">
+                <div class="flex items-center gap-2">
+                  <span class="w-5 h-5 rounded-md text-[11px] font-bold text-white flex items-center justify-center shrink-0" style="background: var(--violet);">1</span>
+                  <h3 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--violet);">Fecha y consecutivo</h3>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label for="doc-date" class="block text-xs font-semibold mb-1" style="color: var(--soft);">Fecha de la cuenta *</label>
+                    <input type="date" id="doc-date" class="chroma-input font-semibold">
+                  </div>
+
+                  <div>
+                    <label for="doc-seq" class="block text-xs font-semibold mb-1" style="color: var(--soft);">Número de orden *</label>
+                    <div class="flex items-stretch">
+                      <span id="doc-prefix" class="inline-flex items-center px-2.5 border border-r-0 rounded-l-xl font-mono font-bold text-xs sm:text-sm select-none shrink-0"
+                            style="background: var(--mist); border-color: var(--line); color: var(--violet);"
+                            title="Prefijo automático año y mes (AAAAMM-)">202612-</span>
+                      <input type="text" id="doc-seq" inputmode="numeric" maxlength="3" value="001"
+                             class="w-full min-w-0 min-h-[44px] sm:min-h-[40px] border px-2.5 py-2 text-base sm:text-sm font-mono font-bold text-center outline-none focus:border-[#c013ad] focus:z-10"
+                             style="border-color: var(--line); color: var(--ink);"
+                             aria-label="Consecutivo de tres dígitos">
+                      <button type="button" id="inc-seq-btn"
+                              class="min-w-[44px] sm:min-w-[40px] px-2.5 text-xs font-bold border border-l-0 rounded-r-xl bg-white hover:bg-purple-50 transition"
+                              style="border-color: var(--line); color: var(--violet);"
+                              title="Incrementar consecutivo +1">
+                        +1
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Sugerencia dinámica de consecutivo -->
+                <div id="seq-hint-box" class="flex flex-wrap items-center justify-between gap-2 text-[11px] rounded-xl px-3 py-2 border" style="background: #faf6fc; border-color: var(--line); color: var(--soft);">
+                  <span id="seq-hint-text">Prefijo calculado desde la fecha (AAAAMM-###).</span>
+                  <button type="button" id="use-suggested-seq-btn" class="hidden font-bold underline hover:opacity-80" style="color: var(--magenta);">
+                    Usar sugerido
+                  </button>
+                </div>
+              </div>
+
+              <!-- Bloque 2: Datos del cliente -->
+              <div class="space-y-3 pt-4 border-t" style="border-color: var(--line);">
+                <div class="flex items-center gap-2">
+                  <span class="w-5 h-5 rounded-md text-[11px] font-bold text-white flex items-center justify-center shrink-0" style="background: var(--violet);">2</span>
+                  <h3 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--violet);">Datos del cliente</h3>
+                </div>
+
+                <div>
+                  <label for="client-name" class="block text-xs font-semibold mb-1" style="color: var(--soft);">Nombre o razón social *</label>
+                  <input type="text" id="client-name" class="chroma-input" placeholder="Ej. D-Dent Aditamentos SAS">
+                </div>
+
+                <div class="grid grid-cols-12 gap-2.5 sm:gap-3">
+                  <div class="col-span-4">
+                    <label for="client-id-type" class="block text-xs font-semibold mb-1 truncate" style="color: var(--soft);">
+                      <span class="sm:hidden">Tipo doc.</span>
+                      <span class="hidden sm:inline">Tipo de documento</span>
+                    </label>
+                    <select id="client-id-type" class="chroma-input font-semibold">
+                      <option value="CC">CC</option>
+                      <option value="NIT">NIT</option>
+                    </select>
+                  </div>
+
+                  <div class="col-span-8">
+                    <label for="client-id-num" class="block text-xs font-semibold mb-1" style="color: var(--soft);">Número de identificación *</label>
+                    <input type="text" id="client-id-num" class="chroma-input" placeholder="Ej. 901372377-5">
+                    <p id="client-id-error" class="hidden text-[11px] font-semibold text-red-600 mt-1"></p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Bloque 3: Servicios / Ítems -->
+              <div class="space-y-3 pt-4 border-t" style="border-color: var(--line);">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="w-5 h-5 rounded-md text-[11px] font-bold text-white flex items-center justify-center shrink-0" style="background: var(--violet);">3</span>
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider" style="color: var(--violet);">Servicios facturados</h3>
+                  </div>
+                  <button type="button" id="add-service-btn" class="inline-flex items-center gap-1 min-h-[36px] text-xs font-bold px-3 py-1.5 rounded-lg border bg-white hover:bg-purple-50 transition" style="border-color: var(--line); color: var(--violet);">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6">
+                      <path d="M12 5v14M5 12h14"/>
+                    </svg>
+                    Agregar ítem
+                  </button>
+                </div>
+
+                <div id="services-list" class="space-y-2.5"></div>
+
+                <!-- Resumen total -->
+                <div class="rounded-2xl p-3.5 flex items-center justify-between gap-3 border" style="background: linear-gradient(95deg, #f6f1f8 0%, #ede3f2 100%); border-color: var(--line);">
+                  <div>
+                    <p class="text-[11px] font-bold uppercase tracking-wider" style="color: var(--soft);">Gran Total (COP)</p>
+                    <p id="form-items-count" class="text-xs font-medium mt-0.5" style="color: var(--soft);">0 ítems</p>
+                  </div>
+                  <p id="form-grand-total" class="text-2xl font-extrabold tabular-nums" style="color: var(--violet);">$0</p>
+                </div>
+              </div>
+
+              <!-- Bloque 4: Acordeón datos de pago del emisor (SIN campos de pie de página) -->
+              <div class="pt-4 border-t" style="border-color: var(--line);">
+                <button type="button" id="toggle-issuer-btn" class="w-full flex items-center justify-between gap-2 px-3.5 py-3 rounded-xl border bg-[#faf6fc] hover:bg-purple-50/70 transition text-left" style="border-color: var(--line);">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <svg class="w-4 h-4 shrink-0" style="color: var(--violet);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="2" y="5" width="20" height="14" rx="2"/>
+                      <path d="M2 10h20"/>
+                    </svg>
+                    <span class="text-xs sm:text-sm font-bold truncate" style="color: var(--ink);">Editar datos de pago del emisor</span>
+                  </div>
+                  <svg id="issuer-chevron" class="w-4 h-4 shrink-0 transition-transform duration-200" style="color: var(--violet);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                    <path d="m6 9 6 6 6-6"/>
+                  </svg>
+                </button>
+
+                <div id="issuer-panel" class="hidden mt-3 p-4 rounded-2xl border space-y-4" style="border-color: var(--line); background: #fcfafd;">
+                  <div class="space-y-2.5">
+                    <p class="text-[11px] font-extrabold uppercase tracking-wider" style="color: var(--violet);">Paga a favor de</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div class="sm:col-span-2">
+                        <label for="issuer-name" class="block text-[11px] font-semibold mb-1" style="color: var(--soft);">Nombre completo</label>
+                        <input type="text" id="issuer-name" class="chroma-input" placeholder="Ej. Karol Hernández">
+                      </div>
+                      <div>
+                        <label for="issuer-id" class="block text-[11px] font-semibold mb-1" style="color: var(--soft);">Documento (CC/NIT)</label>
+                        <input type="text" id="issuer-id" class="chroma-input" placeholder="Ej. CC 1030554500">
+                      </div>
+                      <div>
+                        <label for="issuer-phone" class="block text-[11px] font-semibold mb-1" style="color: var(--soft);">Teléfono / Celular</label>
+                        <input type="text" id="issuer-phone" class="chroma-input" placeholder="Ej. 3233054665">
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="space-y-2.5 pt-3 border-t" style="border-color: var(--line);">
+                    <p class="text-[11px] font-extrabold uppercase tracking-wider" style="color: var(--blue);">Método de pago</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div>
+                        <label for="pay-method" class="block text-[11px] font-semibold mb-1" style="color: var(--soft);">Entidad / Medio</label>
+                        <input type="text" id="pay-method" class="chroma-input" placeholder="Ej. Nequi">
+                      </div>
+                      <div>
+                        <label for="pay-account" class="block text-[11px] font-semibold mb-1" style="color: var(--soft);">Número de cuenta / celular</label>
+                        <input type="text" id="pay-account" class="chroma-input" placeholder="Ej. 3233054665">
+                      </div>
+                      <div class="sm:col-span-2">
+                        <label for="pay-holder" class="block text-[11px] font-semibold mb-1" style="color: var(--soft);">Titular de la cuenta</label>
+                        <input type="text" id="pay-holder" class="chroma-input" placeholder="Ej. Karol Hernández">
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="flex flex-col sm:flex-row gap-2 pt-1">
+                    <button type="button" id="save-issuer-default-btn" class="flex-1 min-h-[40px] text-xs font-bold px-3 py-2 rounded-xl border bg-white hover:bg-purple-50 transition" style="border-color: var(--violet); color: var(--violet);">
+                      Guardar como predeterminado
+                    </button>
+                    <button type="button" id="reset-issuer-default-btn" class="min-h-[40px] text-xs font-semibold px-3 py-2 rounded-xl border bg-white hover:bg-gray-50 transition" style="border-color: var(--line); color: var(--soft);">
+                      Restaurar base
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Bloque 5: Exactamente los 3 botones de acción solicitados -->
+              <div class="space-y-2.5 pt-2 border-t" style="border-color: var(--line);">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <!-- 1. Guardar borrador -->
+                  <button type="button" id="save-draft-btn"
+                          class="min-h-[46px] sm:min-h-[44px] font-bold py-2.5 px-4 rounded-xl text-sm border transition hover:bg-amber-50 inline-flex items-center justify-center gap-2"
+                          style="border-color: #e6c675; color: #7c4d03; background: #fffbeb;">
+                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                      <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/>
+                      <polyline points="17 21 17 13 7 13 7 21"/>
+                      <polyline points="7 3 7 8 15 8"/>
+                    </svg>
+                    <span>Guardar borrador</span>
+                  </button>
+
+                  <!-- 2. Guardar y descargar -->
+                  <button type="button" id="save-download-btn"
+                          class="min-h-[46px] sm:min-h-[44px] chroma-gradient-btn text-white font-bold py-2.5 px-4 rounded-xl text-sm shadow-md inline-flex items-center justify-center gap-2">
+                    <svg id="save-download-spinner" class="hidden animate-spin w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none">
+                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4z"></path>
+                    </svg>
+                    <svg id="save-download-icon" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                      <path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+                    </svg>
+                    <span id="save-download-label">Guardar y descargar</span>
+                  </button>
+                </div>
+
+                <!-- 3. Limpiar -->
+                <button type="button" id="clear-form-btn"
+                        class="w-full min-h-[44px] sm:min-h-[42px] font-semibold py-2.5 px-4 rounded-xl text-xs sm:text-sm border transition hover:bg-red-50 hover:border-red-200 hover:text-red-700 inline-flex items-center justify-center gap-2"
+                        style="border-color: var(--line); color: var(--soft); background: #ffffff;">
+                  <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                    <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>
+                  </svg>
+                  <span>Limpiar</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Columna Derecha: Vista Previa PDF Carta (sticky en PC, conmutable en móvil) -->
+          <div id="preview-col" class="hidden lg:block lg:col-span-7 lg:sticky lg:top-[128px]">
+            <div id="preview-card" class="bg-white rounded-2xl border shadow-sm overflow-hidden" style="border-color: var(--line);">
+              <!-- Barra de herramientas de zoom -->
+              <div id="preview-toolbar" class="px-3 sm:px-4 py-2.5 sm:py-3 border-b flex flex-wrap items-center justify-between gap-2" style="border-color: var(--line); background: var(--mist);">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
+                  <span class="text-xs sm:text-sm font-bold truncate" style="color: var(--ink);">Vista previa<span class="hidden sm:inline"> Carta (8.5 × 11 in)</span></span>
+                  <span id="preview-order-badge" class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-white border" style="border-color: var(--line); color: var(--violet);">202612-001</span>
+                </div>
+
+                <div class="flex items-center gap-1 sm:gap-1.5">
+                  <button type="button" id="zoom-out-btn" class="w-9 h-9 sm:w-8 sm:h-8 rounded-lg border bg-white hover:bg-purple-50 flex items-center justify-center font-bold text-sm transition" style="border-color: var(--line); color: var(--ink);" title="Alejar">−</button>
+                  <span id="zoom-label" class="text-xs font-mono font-semibold w-10 sm:w-11 text-center" style="color: var(--text);">100%</span>
+                  <button type="button" id="zoom-in-btn" class="w-9 h-9 sm:w-8 sm:h-8 rounded-lg border bg-white hover:bg-purple-50 flex items-center justify-center font-bold text-sm transition" style="border-color: var(--line); color: var(--ink);" title="Acercar">+</button>
+                  <button type="button" id="zoom-fit-btn" class="text-xs font-bold px-2.5 h-9 sm:h-8 rounded-lg border bg-white hover:bg-purple-50 transition" style="border-color: var(--line); color: var(--violet);">Ajustar</button>
+                </div>
+              </div>
+
+              <!-- Viewport escalado -->
+              <div id="preview-viewport" class="preview-viewport custom-scroll">
+                <div id="preview-scale-box">
+                  <!-- HOJA CARTA PDF -->
+                  <article id="invoice-sheet" class="invoice-sheet" aria-label="Vista previa de Cuenta de Cobro">
+                    <div>
+                      <!-- Banner superior con logo LogoHBlanco_2.png / fallback SVG -->
+                      <header class="inv-banner">
+                        <div id="pv-brand-logo" class="inv-logo-wrap"></div>
+                        <div class="inv-header-meta">
+                          <h2 class="inv-doc-label">Cuenta de Cobro</h2>
+                          <div class="inv-doc-number-pill">
+                            <span style="opacity: 0.78; font-weight: 500; font-size: 13px;">N.°</span>
+                            <span id="pv-order-number">202612-001</span>
+                          </div>
+                        </div>
+                      </header>
+                      <div class="inv-banner-accent"></div>
+
+                      <!-- Cuerpo principal -->
+                      <div class="inv-body">
+                        <!-- Tarjetas de Cliente y Fecha -->
+                        <div class="inv-info-grid">
+                          <div class="inv-card">
+                            <p class="inv-eyebrow">Cliente</p>
+                            <p id="pv-client-name" class="inv-client-name">D-Dent Aditamentos SAS</p>
+                            <p id="pv-client-id" class="inv-client-id">NIT 901372377-5</p>
+                          </div>
+
+                          <div class="inv-card inv-card-date">
+                            <p class="inv-eyebrow">Fecha</p>
+                            <p id="pv-date" class="inv-date-value">21/12/2026</p>
+                          </div>
+                        </div>
+
+                        <!-- Tabla de servicios -->
+                        <div class="inv-table-wrap">
+                          <table class="inv-table">
+                            <thead>
+                              <tr>
+                                <th style="width: 48%;">SERVICIO</th>
+                                <th class="col-price" style="width: 20%;">$ UNIDAD</th>
+                                <th class="col-qty" style="width: 11%;">CANT.</th>
+                                <th class="col-total" style="width: 21%;">TOTAL</th>
+                              </tr>
+                            </thead>
+                            <tbody id="pv-services-body"></tbody>
+                            <tfoot>
+                              <tr>
+                                <td colspan="3" class="inv-total-label">TOTAL:</td>
+                                <td id="pv-grand-total" class="inv-total-value">$650.000</td>
+                              </tr>
+                            </tfoot>
+                          </table>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Bloque inferior: Datos de pago + Pie de página estático -->
+                    <div>
+                      <div class="inv-payment-wrap">
+                        <div class="inv-payment-grid">
+                          <div class="inv-pay-card">
+                            <p class="inv-pay-title">Paga a favor de</p>
+                            <p id="pv-issuer-name" class="inv-pay-primary">Karol Hernández</p>
+                            <p id="pv-issuer-id" class="inv-pay-line">CC 1030554500</p>
+                            <p id="pv-issuer-phone" class="inv-pay-line">3233054665</p>
+                          </div>
+
+                          <div class="inv-pay-card method">
+                            <p class="inv-pay-title">Método de pago</p>
+                            <p id="pv-pay-method" class="inv-pay-primary">Nequi</p>
+                            <p id="pv-pay-account" class="inv-pay-line">3233054665</p>
+                            <p id="pv-pay-holder" class="inv-pay-line">Karol Hernández</p>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Pie de página ESTÁTICO E INMUTABLE -->
+                      <footer class="inv-footer">
+                        <span class="inv-footer-item">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e480d8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+                          </svg>
+                          311 530 8492
+                        </span>
+                        <span class="inv-footer-sep" aria-hidden="true"></span>
+                        <span class="inv-footer-item">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e480d8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect width="20" height="16" x="2" y="4" rx="2"/>
+                            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+                          </svg>
+                          contacto@chromalaboratoriodental.com
+                        </span>
+                        <span class="inv-footer-sep" aria-hidden="true"></span>
+                        <span class="inv-footer-item">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e480d8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect width="20" height="20" x="2" y="2" rx="5" ry="5"/>
+                            <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
+                            <line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/>
+                          </svg>
+                          chroma.laboratoriodental
+                        </span>
+                      </footer>
+                    </div>
+                  </article>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Barra inferior fija solo para móvil/tablet -->
+        <div id="mobile-sticky-bar" class="mobile-sticky-bar lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t shadow-[0_-8px_24px_-12px_rgba(11,6,32,0.22)] px-3.5 pt-2.5" style="border-color: var(--line);">
+          <div class="flex items-center justify-between gap-2.5">
+            <div class="min-w-0">
+              <p class="text-[10px] font-bold uppercase tracking-wider leading-none truncate" style="color: var(--soft);">Total · <span id="mobile-bar-order" class="font-mono">202612-001</span></p>
+              <p id="mobile-bar-total" class="text-base font-extrabold leading-tight truncate mt-0.5 tabular-nums" style="color: var(--violet);">$0</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" id="mobile-bar-toggle-btn"
+                      class="min-h-[42px] px-3 rounded-xl text-xs font-bold border bg-white inline-flex items-center gap-1.5"
+                      style="border-color: var(--line); color: var(--violet);">
+                <svg id="mobile-bar-toggle-icon" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+                <span id="mobile-bar-toggle-label">Ver PDF</span>
+              </button>
+              <button type="button" id="mobile-bar-save-btn"
+                      class="min-h-[42px] px-3.5 rounded-xl text-xs font-bold text-white chroma-gradient-btn shadow-md inline-flex items-center gap-1.5">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+                </svg>
+                <span>PDF</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PESTAÑA 2: HISTORIAL ==================== -->
+      <section id="tab-history" class="hidden space-y-4 sm:space-y-5">
+        <!-- KPIs -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+          <div class="bg-white rounded-2xl border p-3.5 sm:p-4 shadow-sm min-w-0" style="border-color: var(--line);">
+            <p class="text-[11px] sm:text-xs font-bold uppercase tracking-wider truncate" style="color: var(--soft);">Cuentas guardadas</p>
+            <p id="kpi-count" class="text-lg sm:text-xl xl:text-2xl font-extrabold mt-1 tabular-nums leading-tight" style="color: var(--ink);">0</p>
+            <p id="kpi-count-detail" class="text-[11px] font-medium mt-0.5 leading-snug" style="color: var(--soft);">0 definitivas · 0 borradores</p>
+          </div>
+          <div class="bg-white rounded-2xl border p-3.5 sm:p-4 shadow-sm min-w-0" style="border-color: var(--line);">
+            <p class="text-[11px] sm:text-xs font-bold uppercase tracking-wider truncate" style="color: var(--soft);">Total definitivo</p>
+            <p id="kpi-total" class="text-lg sm:text-xl xl:text-2xl font-extrabold mt-1 break-words tabular-nums leading-tight" style="color: var(--violet);">$0</p>
+          </div>
+          <div class="bg-white rounded-2xl border p-3.5 sm:p-4 shadow-sm min-w-0" style="border-color: var(--line);">
+            <p class="text-[11px] sm:text-xs font-bold uppercase tracking-wider truncate" style="color: var(--soft);">Mes en curso</p>
+            <p id="kpi-month" class="text-lg sm:text-xl xl:text-2xl font-extrabold mt-1 break-words tabular-nums leading-tight" style="color: var(--magenta);">$0</p>
+          </div>
+          <div class="bg-white rounded-2xl border p-3.5 sm:p-4 shadow-sm min-w-0" style="border-color: var(--line);">
+            <p class="text-[11px] sm:text-xs font-bold uppercase tracking-wider truncate" style="color: var(--soft);">Promedio por cuenta</p>
+            <p id="kpi-avg" class="text-lg sm:text-xl xl:text-2xl font-extrabold mt-1 break-words tabular-nums leading-tight" style="color: var(--blue);">$0</p>
+          </div>
+        </div>
+
+        <!-- Lista, filtros y buscador -->
+        <div class="bg-white rounded-2xl border shadow-sm overflow-hidden" style="border-color: var(--line);">
+          <div class="p-3 sm:p-4 border-b flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-3" style="border-color: var(--line); background: var(--mist);">
+            <div class="flex flex-col sm:flex-row sm:items-center gap-2 flex-1 min-w-0">
+              <div class="relative w-full sm:flex-1 sm:max-w-md min-w-0">
+                <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+                </svg>
+                <input type="text" id="history-search" class="chroma-input pl-9" placeholder="Buscar por orden, cliente, CC/NIT o servicio...">
+              </div>
+
+              <!-- Filtros por estado -->
+              <div class="flex w-full sm:w-auto sm:inline-flex items-center gap-1 p-1 rounded-xl border bg-white overflow-x-auto custom-scroll" style="border-color: var(--line);">
+                <button type="button" data-history-filter="all" class="history-filter-btn active flex-1 sm:flex-none min-h-[38px] sm:min-h-0 whitespace-nowrap text-xs font-bold px-2.5 py-1.5 rounded-lg transition">Todas (<span id="filter-count-all">0</span>)</button>
+                <button type="button" data-history-filter="final" class="history-filter-btn flex-1 sm:flex-none min-h-[38px] sm:min-h-0 whitespace-nowrap text-xs font-bold px-2.5 py-1.5 rounded-lg transition">Definitivas (<span id="filter-count-final">0</span>)</button>
+                <button type="button" data-history-filter="draft" class="history-filter-btn flex-1 sm:flex-none min-h-[38px] sm:min-h-0 whitespace-nowrap text-xs font-bold px-2.5 py-1.5 rounded-lg transition">Borradores (<span id="filter-count-draft">0</span>)</button>
+              </div>
+            </div>
+
+            <button type="button" id="history-new-btn" class="w-full md:w-auto min-h-[44px] md:min-h-[40px] chroma-gradient-btn text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-xl shrink-0">
+              + Nueva cuenta
+            </button>
+          </div>
+
+          <!-- Tabla escritorio (>= 1024px) -->
+          <div class="hidden lg:block overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b text-[11px] font-extrabold uppercase tracking-wider" style="border-color: var(--line); color: var(--soft); background: #fcfafd;">
+                  <th class="py-3 px-4">Orden</th>
+                  <th class="py-3 px-4">Fecha</th>
+                  <th class="py-3 px-4">Cliente</th>
+                  <th class="py-3 px-4">Estado</th>
+                  <th class="py-3 px-4 text-right">Total</th>
+                  <th class="py-3 px-4 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="history-table-body" class="divide-y" style="border-color: var(--line);"></tbody>
+            </table>
+          </div>
+
+          <!-- Tarjetas móvil (1 col) y tablet (2 cols) -->
+          <div id="history-mobile-list" class="lg:hidden grid grid-cols-1 md:grid-cols-2 gap-3 p-3 sm:p-4 bg-[#fcf9fd]"></div>
+
+          <!-- Estado vacío -->
+          <div id="history-empty-state" class="hidden py-14 px-6 text-center">
+            <div class="w-12 h-12 mx-auto rounded-2xl flex items-center justify-center mb-3" style="background: var(--mist); color: var(--violet);">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/>
+                <path d="M14 2v6h6M8 13h8M8 17h5"/>
+              </svg>
+            </div>
+            <p class="text-sm font-bold" style="color: var(--ink);">No hay cuentas que coincidan</p>
+            <p class="text-xs mt-1" style="color: var(--soft);">Crea tu primera cuenta de cobro o cambia el filtro de búsqueda.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+</body>
+</html>
