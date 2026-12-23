@@ -8,8 +8,8 @@
   const SHEET_WIDTH = 816;
   const SHEET_HEIGHT = 1056;
   
-  let cachedConfig = Object.assign({}, DEFAULT_CONFIG);
-  
+  let cachedConfig = {};
+
   const DEFAULT_CONFIG = {
     issuerName: 'Karol Hernández',
     issuerId: 'CC 1030554500',
